@@ -23,6 +23,8 @@ SQL text → parser → logical plan → optimizer → bytecode → register VM 
 
 The first data-page header uses little-endian unsigned fields. Bytes 0–3 identify the page, 4–11 hold its log sequence number, 12–13 hold the start of record data, and 14–15 count slots. Slots will grow forward from byte 16 and records backward from offset 4096. A new page has 4,080 free bytes.
 
+Each slot reserves two bytes for a record offset and two for its length. A header fits when `16 + 4 × slot_count ≤ record_start ≤ 4096`. Equality on the left means the directory meets the record area with zero free bytes. Header validation checks these boundaries before any slot or record is read.
+
 The production pool will hold at most 8,192 frames (32 MiB of page bytes). Pin counts protect pages in use. LRU-K eviction will choose among unpinned frames. The durable WAL must cover a dirty page before it reaches the database file. Track peak resident memory separately because Python objects and query state consume additional space.
 
 ## Work cadence
