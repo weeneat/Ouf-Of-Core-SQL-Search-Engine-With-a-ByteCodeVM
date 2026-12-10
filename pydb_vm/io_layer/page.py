@@ -7,7 +7,8 @@ PAGE_SIZE = 4096
 # Little-endian: page ID, log sequence number, start of records, slot count.
 PAGE_HEADER = Struct("<IQHH")
 # Each slot holds a two-byte record offset and a two-byte record length.
-SLOT_SIZE = 4
+SLOT = Struct("<HH")
+SLOT_SIZE = SLOT.size
 
 
 class PageHeader(NamedTuple):
@@ -38,3 +39,24 @@ def read_page_header(page: bytes | bytearray) -> PageHeader:
     if slots_end > header.record_start:
         raise ValueError("slot directory overlaps the record area")
     return header
+
+
+def insert_record(page: bytearray, payload: bytes) -> int:
+    """Insert one payload in place and return its zero-based slot number.
+
+    An empty payload still requires a slot. If space is insufficient, raise
+    ValueError before writing any bytes.
+    """
+    header = read_page_header(page)
+    length = len(payload)
+    slot_offset = PAGE_HEADER.size + header.slot_count * SLOT_SIZE
+    record_start = header.record_start - length
+    if slot_offset + SLOT_SIZE > record_start:
+        raise ValueError("page has insufficient space for the record and its slot")
+
+    page[record_start:header.record_start] = payload
+    SLOT.pack_into(page, slot_offset, record_start, length)
+    PAGE_HEADER.pack_into(
+        page, 0, header.page_id, header.lsn, record_start, header.slot_count + 1
+    )
+    return header.slot_count

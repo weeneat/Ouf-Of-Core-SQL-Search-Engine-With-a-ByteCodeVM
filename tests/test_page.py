@@ -1,6 +1,6 @@
 import unittest
 
-from pydb_vm.io_layer.page import empty_page, read_page_header
+from pydb_vm.io_layer.page import empty_page, insert_record, read_page_header
 
 
 class EmptyPageTests(unittest.TestCase):
@@ -49,3 +49,48 @@ class ReadPageHeaderTests(unittest.TestCase):
                 page[14:16] = count.to_bytes(2, "little")
                 with self.assertRaises(ValueError):
                     read_page_header(page)
+
+
+class InsertRecordTests(unittest.TestCase):
+    def test_two_inserts_preserve_records_and_page_identity(self):
+        page = empty_page(513)
+        lsn = 2**32 + 1
+        page[4:12] = lsn.to_bytes(8, "little")
+
+        self.assertEqual(insert_record(page, b"cat"), 0)
+        self.assertEqual(insert_record(page, b"\x00\xff"), 1)
+        self.assertEqual(read_page_header(page), (513, lsn, 4091, 2))
+        # Slot 0 points to [4093, 4096). Slot 1 points to [4091, 4093).
+        self.assertEqual(page[16:24], bytes.fromhex("fd 0f 03 00  fb 0f 02 00"))
+        self.assertEqual(page[4091:], b"\x00\xffcat")
+
+    def test_record_and_slot_exactly_fill_page(self):
+        page = empty_page(7)
+        payload = b"x" * 4076
+        self.assertEqual(insert_record(page, payload), 0)
+        self.assertEqual(read_page_header(page), (7, 0, 20, 1))
+        self.assertEqual(page[16:20], bytes.fromhex("14 00 ec 0f"))
+        self.assertEqual(page[20:], payload)
+
+    def test_empty_record_still_occupies_a_slot(self):
+        page = empty_page(0)
+        self.assertEqual(insert_record(page, b""), 0)
+        self.assertEqual(read_page_header(page), (0, 0, 4096, 1))
+        self.assertEqual(page[16:20], bytes.fromhex("00 10 00 00"))
+
+    def test_one_byte_short_preserves_every_byte(self):
+        page = empty_page(0)
+        insert_record(page, b"kept")
+        before = bytes(page)
+        # 4072 bytes remain. A 4069-byte record and its slot need 4073.
+        with self.assertRaises(ValueError):
+            insert_record(page, b"x" * 4069)
+        self.assertEqual(page, before)
+
+    def test_invalid_header_preserves_every_byte(self):
+        page = empty_page(0)
+        page[12:14] = (4097).to_bytes(2, "little")
+        before = bytes(page)
+        with self.assertRaises(ValueError):
+            insert_record(page, b"x")
+        self.assertEqual(page, before)
