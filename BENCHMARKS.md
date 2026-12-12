@@ -191,3 +191,24 @@ practical estimate (observed Q1): 7943.22 ns/op
 Practical / ideal throughput: 8.9%
 Current / practical throughput: 96.1%
 ```
+
+## 019 · Insert and scan binary records from the CLI
+
+Round-trip binary, empty and exact-fit records through separate CLI processes and report malformed input with its line number. 24 tests passed.
+
+Launch one subprocess per scan of a warm single-row file. The proxy starts Python and prints the same 128 hex digits from known bytes. It skips CLI parsing and the file read. The reported unit includes process startup and captured output.
+
+```sh
+python3 -m bench.measure 'Insert and scan binary records from the CLI' 'import subprocess,sys,tempfile; from pydb_vm.io_layer.heap import append_record; f=tempfile.NamedTemporaryFile(dir="."); append_record(f.fileno(),bytes(64)); argv=[sys.executable,"-m","pydb_vm","scan",f.name]' 'subprocess.check_output(argv)' 'subprocess.check_output([sys.executable,"-c","print(bytes(64).hex())"])' -n 1 -g 2
+```
+
+```text
+Insert and scan binary records from the CLI
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 2 groups × 1 × 1 ops per trial
+current: 55555876.50 ns/op (range 54210423.00–59946760.01)
+ideal: 16495460.50 ns/op (range 15479149.50–18715211.99)
+practical estimate (observed Q1): 55265287.50 ns/op
+Practical / ideal throughput: 29.8%
+Current / practical throughput: 99.5%
+```

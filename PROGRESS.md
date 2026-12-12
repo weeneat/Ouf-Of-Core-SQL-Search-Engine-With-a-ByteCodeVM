@@ -13,9 +13,11 @@
 | 016 · Allocate aligned pages across reopen | Assign page IDs from the aligned file length. Reject a partial trailing frame and truncate an incomplete append after a write error. 21 tests passed. | [Run 016](BENCHMARKS.md#016--allocate-aligned-pages-across-reopen) |
 | 017 · Append records to a heap file | Reuse free space on the last page or allocate another page. Recover a stored record after reopening the file. 22 tests passed. | [Run 017](BENCHMARKS.md#017--append-records-to-a-heap-file) |
 | 018 · Scan heap records in physical order | Read one page at a time. Compare the entire reopened scan with the input and reject a mismatched page ID when the scan reaches it. 23 tests passed. | [Run 018](BENCHMARKS.md#018--scan-heap-records-in-physical-order) |
+| 019 · Insert and scan binary records from the CLI | Round-trip binary, empty and exact-fit records through separate CLI processes and report malformed input with its line number. 24 tests passed. | [Run 019](BENCHMARKS.md#019--insert-and-scan-binary-records-from-the-cli) |
 
 ## Current résumé bullets
 
+- Built a Linux CLI for inserting and streaming binary records from a paged heap file. Verified cross-process round trips including empty and 4,076-byte records.
 - Implemented exact 4 KiB positional I/O with pread and pwrite, including retries for interrupted and partial transfers. Verified cursor isolation, adjacent-page preservation and truncation detection.
 - Built 4 KiB slotted pages with variable-length binary records, constant-time slot lookup and checked payload copies. Thirteen tests cover layout, malformed inputs, immutable reads and rejected writes.
 - Benchmarked 4 KiB pages in memory on CPython 3.14.4. Median header reads took 417 ns on a reused empty page and 432 ns on a reused full page. Median inserts into preallocated empty pages took 1.21 µs for 64 bytes and 1.43 µs for an exact-fit 4,076-byte record.
@@ -29,6 +31,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Expose binary-safe insertion and scanning in a CLI.
+**Next commit.** Pin cached pages with scoped read access.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.

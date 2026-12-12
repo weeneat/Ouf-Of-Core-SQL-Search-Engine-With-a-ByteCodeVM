@@ -1,6 +1,6 @@
 # Out-of-core SQL and full-text search engine
 
-A Python database project for querying a collection of logs or documents larger than its in-memory page cache. The planned engine will compile SQL into bytecode for a register-based virtual machine. The current implementation is the storage layer's 4 KiB in-memory page format.
+A Python database project for querying a collection of logs or documents larger than its in-memory page cache. The planned engine will compile SQL into bytecode for a register-based virtual machine. The storage layer persists variable-length records in 4 KiB pages on Linux.
 
 ## Try a page
 
@@ -39,6 +39,17 @@ The three bytes of `cat` occupy offsets 4093 through 4095. Slot 0 lives at offse
 
 An empty page fits one payload of up to 4,076 bytes. Every insert checks that both the payload and its slot fit before writing. A zero-length payload uses one slot.
 
+## Insert and scan a file
+
+The CLI accepts one hexadecimal record per line. An empty line stores an empty record. From the repository root with a fresh database, these commands append two records to a file and read them back in another process.
+
+```sh
+printf '636174\n00ff0a\n' | python3 -m pydb_vm insert records.db
+python3 -m pydb_vm scan records.db
+```
+
+The scan prints `636174` and `00ff0a` on separate lines. Repeat inserts append records to the file.
+
 ## Run the tests
 
 ```sh
@@ -49,6 +60,6 @@ The suite checks the binary layout, invalid headers, successive inserts, exact f
 
 ## Roadmap
 
-The next milestone is reading and writing whole pages on disk. Later stages add a buffer pool, write-ahead logging, B+ tree indexes, BM25 text ranking, and SQL execution on the bytecode VM.
+Upcoming stages add a buffer pool, write-ahead logging, B+ tree indexes, BM25 text ranking, and SQL execution on the bytecode VM.
 
 The design describes the planned stages and their acceptance checks. The progress ledger tracks implemented milestones and measured performance. [Design](DESIGN.md) · [Progress and benchmarks](PROGRESS.md)
