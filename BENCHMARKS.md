@@ -149,3 +149,24 @@ practical estimate (observed Q1): 14562.18 ns/op
 Practical / ideal throughput: 54.3%
 Current / practical throughput: 92.6%
 ```
+
+## 017 · Append records to a heap file
+
+Reuse free space on the last page or allocate another page. Recover a stored record after reopening the file. 22 tests passed.
+
+Append one 64-byte row to a new empty file per group. The proxy writes an already encoded page once. The engine allocates and then writes the populated frame. This measures file-cache work before durable logging.
+
+```sh
+python3 -m bench.measure 'Append records to a heap file' 'import os,tempfile; from pydb_vm.io_layer import heap; from pydb_vm.io_layer.page import empty_page,insert_record; f=tempfile.TemporaryFile(dir="."); fd=f.fileno(); payload=bytes(64); data=empty_page(0); insert_record(data,payload)' 'heap.append_record(fd,payload)' 'os.pwrite(fd,data,0)' -n 1 -g 128
+```
+
+```text
+Append records to a heap file
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 128 groups × 1 × 1 ops per trial
+current: 22859.62 ns/op (range 21567.00–24554.65)
+ideal: 7662.83 ns/op (range 7487.49–7964.92)
+practical estimate (observed Q1): 22440.11 ns/op
+Practical / ideal throughput: 34.1%
+Current / practical throughput: 98.2%
+```
