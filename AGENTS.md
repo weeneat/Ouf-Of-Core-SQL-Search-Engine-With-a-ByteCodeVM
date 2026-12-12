@@ -1,6 +1,6 @@
 # Project workflow
 
-Read DESIGN.md and PROGRESS.md before changing code. Implement one coherent, tested milestone per request, aiming for roughly 70–80 handwritten lines per commit. Stop after that commit. Update the ledger with a reproduction command, observed result, next milestone and résumé wording grounded in evidence.
+Read DESIGN.md and PROGRESS.md before changing code. Continue through the design's acceptance checks in small, independently tested commits. Limit each commit to 50 added physical lines of code, including tests and benchmark scripts. Measure every commit on this Linux machine, record the workload, command, results, ideal proxy and practical comparison in BENCHMARKS.md, update the résumé evidence and next step in PROGRESS.md, then push the verified commit to origin/main. If work resumes after interruption, inspect HEAD, origin/main and the working tree before continuing.
 
 Include the Git trailer `Co-authored-by: Codex <noreply@openai.com>` once on each commit that Codex helps create.
 
