@@ -1,0 +1,25 @@
+"""Exact positional I/O for fixed-size database pages."""
+import os
+
+from .page import PAGE_SIZE
+
+
+def page_offset(page_id: int) -> int:
+    if not 0 <= page_id < 2**32:
+        raise ValueError("page ID must fit in an unsigned 32-bit field")
+    return page_id * PAGE_SIZE
+
+
+def read_page(fd: int, page_id: int) -> bytearray:
+    """Read one mutable frame without disturbing the descriptor's file offset."""
+    start = page_offset(page_id)
+    page = bytearray()
+    while len(page) < PAGE_SIZE:
+        try:
+            chunk = os.pread(fd, PAGE_SIZE - len(page), start + len(page))
+        except InterruptedError:
+            continue
+        if not chunk:
+            raise EOFError(f"incomplete page {page_id}: {len(page)} bytes available")
+        page.extend(chunk)
+    return page

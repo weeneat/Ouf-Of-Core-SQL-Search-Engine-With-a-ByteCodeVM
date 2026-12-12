@@ -7,6 +7,7 @@
 | 003 · Insert a record | Append a slot and copy a variable-length payload into a 4 KiB page. Five insertion tests cover successive inserts, empty and exact-fit payloads, and whole-page preservation on invalid headers or insufficient space. All 11 tests pass. | `python3 -m unittest discover -s tests -v` |
 | 011 · Read a record by slot | Read slot zero from warm immutable 4 KiB pages and return an owned bytes value. The round-trip test recovers the bytes inserted at the returned slot. 12 tests pass. | `PYTHONPATH=. python3 bench/read_record_perf.py` |
 | 012 · Check record ownership and malformed slots | Exercise empty records, immutable copies, invalid slot numbers, truncated input and out-of-range payloads. 13 tests passed. | [Run 012](BENCHMARKS.md#012--check-record-ownership-and-malformed-slots) |
+| 013 · Read complete pages at fixed offsets | Handle interrupted reads, short transfers and truncated pages while preserving the file cursor. 15 tests passed. | [Run 013](BENCHMARKS.md#013--read-complete-pages-at-fixed-offsets) |
 
 ## Current résumé bullets
 
@@ -22,6 +23,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Read exact pages using positional file I/O.
+**Next commit.** Write exact pages and handle partial transfers.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.

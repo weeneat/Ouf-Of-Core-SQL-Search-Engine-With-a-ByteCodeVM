@@ -65,3 +65,24 @@ practical estimate (observed Q1): 1557.94 ns/op
 Practical / ideal throughput: 4.4%
 Current / practical throughput: 99.4%
 ```
+
+## 013 · Read complete pages at fixed offsets
+
+Handle interrupted reads, short transfers and truncated pages while preserving the file cursor. 15 tests passed.
+
+One warm 4 KiB read at offset 4096. The proxy returns raw bytes from a single pread without assembling a mutable frame or checking its length. Time and storage grow with frame size.
+
+```sh
+python3 -m bench.measure 'Read complete pages at fixed offsets' 'import os,tempfile; from pydb_vm.io_layer import pager; f=tempfile.TemporaryFile(dir="."); fd=f.fileno(); data=bytes(4096); os.pwrite(fd,data,4096)' 'pager.read_page(fd,1)' 'os.pread(fd,4096,4096)' -n 1000 -g 1
+```
+
+```text
+Read complete pages at fixed offsets
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 1347.08 ns/op (range 1294.66–1423.37)
+ideal: 686.58 ns/op (range 675.00–702.73)
+practical estimate (observed Q1): 1329.93 ns/op
+Practical / ideal throughput: 51.6%
+Current / practical throughput: 98.7%
+```
