@@ -60,3 +60,16 @@ def insert_record(page: bytearray, payload: bytes) -> int:
         page, 0, header.page_id, header.lsn, record_start, header.slot_count + 1
     )
     return header.slot_count
+
+
+def read_record(page: bytes | bytearray, slot_number: int) -> bytes:
+    """Copy the payload of an existing zero-based slot."""
+    header = read_page_header(page)
+    if not 0 <= slot_number < header.slot_count:
+        raise IndexError("slot number outside the directory")
+    slot_offset = PAGE_HEADER.size + slot_number * SLOT_SIZE
+    offset, length = SLOT.unpack_from(page, slot_offset)
+    end = offset + length
+    if offset < header.record_start or end > PAGE_SIZE:
+        raise ValueError("slot points outside the record area")
+    return bytes(memoryview(page)[offset:end])

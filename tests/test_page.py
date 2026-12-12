@@ -1,6 +1,6 @@
 import unittest
 
-from pydb_vm.io_layer.page import empty_page, insert_record, read_page_header
+from pydb_vm.io_layer.page import empty_page, insert_record, read_page_header, read_record
 
 
 class EmptyPageTests(unittest.TestCase):
@@ -94,3 +94,10 @@ class InsertRecordTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             insert_record(page, b"x")
         self.assertEqual(page, before)
+
+
+class ReadRecordTests(unittest.TestCase):
+    def test_round_trip(self):
+        page = empty_page(513)
+        slot = insert_record(page, b"cat")
+        self.assertEqual(read_record(page, slot), b"cat")

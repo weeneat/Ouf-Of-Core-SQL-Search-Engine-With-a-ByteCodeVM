@@ -5,9 +5,11 @@
 | 001 · Empty data page | Encode a 4,096-byte page with a 16-byte little-endian header. Check its complete byte representation and the boundaries of its 32-bit ID. | `python3 -m unittest discover -s tests -v` |
 | 002 · Read page headers | Decode all four fields from a full page, accept an exact fit and reject invalid page lengths and overlapping regions. Six unit tests pass across both milestones. | `python3 -m unittest discover -s tests -v` |
 | 003 · Insert a record | Append a slot and copy a variable-length payload into a 4 KiB page. Five insertion tests cover successive inserts, empty and exact-fit payloads, and whole-page preservation on invalid headers or insufficient space. All 11 tests pass. | `python3 -m unittest discover -s tests -v` |
+| 011 · Read a record by slot | Read slot zero from warm immutable 4 KiB pages and return an owned bytes value. The round-trip test recovers the bytes inserted at the returned slot. 12 tests pass. | `PYTHONPATH=. python3 bench/read_record_perf.py` |
 
 ## Current résumé bullets
 
+- Implemented direct record lookup by slot number on 4 KiB pages. The round-trip test verifies the payload, and benchmark 011 compares checked reads with a known-offset copy for 64-byte and 4,076-byte records.
 - Implemented 4 KiB slotted pages in Python with binary header validation and in-place insertion of variable-length records. Verified byte layout, slot numbering, and byte-for-byte preservation after rejected inserts across an 11-test suite.
 - Benchmarked 4 KiB pages in memory on CPython 3.14.4. Median header reads took 417 ns on a reused empty page and 432 ns on a reused full page. Median inserts into preallocated empty pages took 1.21 µs for 64 bytes and 1.43 µs for an exact-fit 4,076-byte record.
 - Compared the current inserter with a validated Python prototype and a batched native write reference. For 4,076-byte records, the prototype used 39–43% less time per insert than the current code in two matched in-memory runs.
@@ -20,6 +22,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Read a record by its slot number. Validate the slot number and the stored payload bounds, then test insert/read round trips and malformed slots.
+**Next commit.** Test malformed slots and verify that a returned record survives later page mutations.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.
