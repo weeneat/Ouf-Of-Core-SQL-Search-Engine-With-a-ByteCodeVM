@@ -6,10 +6,12 @@ from statistics import median
 from timeit import Timer
 
 
-def measure(workload, *, current, practical, ideal, scope, setup="pass",
+def measure(workload, *, current, practical=None, ideal, scope=None, setup="pass",
             number=10_000, batch=1, groups=1, trials=9):
     """Each statement performs batch operations; setup runs before each group."""
     statements = {"current": current, "practical": practical, "ideal": ideal}
+    if practical is None:
+        del statements["practical"]
     timers = {key: Timer(stmt, setup, globals=scope) for key, stmt in statements.items()}
     samples = {key: [] for key in statements}
     cpuinfo = Path("/proc/cpuinfo").read_text().splitlines()
@@ -30,5 +32,26 @@ def measure(workload, *, current, practical, ideal, scope, setup="pass",
     med = {key: median(ns) for key, ns in samples.items()}
     for key, ns in samples.items():
         print(f"{key}: {med[key]:.2f} ns/op (range {min(ns):.2f}–{max(ns):.2f})")
+    if practical is None:
+        # Nearest-rank first quartile, the third fastest of nine full trials.
+        med["practical"] = sorted(samples["current"])[(trials - 1) // 4]
+        print(f"practical estimate (observed Q1): {med['practical']:.2f} ns/op")
     print(f"Practical / ideal throughput: {100 * med['ideal'] / med['practical']:.1f}%")
     print(f"Current / practical throughput: {100 * med['practical'] / med['current']:.1f}%")
+
+
+if __name__ == "__main__":
+    from argparse import ArgumentParser
+
+    parser = ArgumentParser(description="Time trusted Python snippets like timeit.")
+    parser.add_argument("workload")
+    parser.add_argument("setup")
+    parser.add_argument("current")
+    parser.add_argument("ideal")
+    parser.add_argument("-n", "--number", type=int, default=1000)
+    parser.add_argument("-g", "--groups", type=int, default=1)
+    args = parser.parse_args()
+    if min(args.number, args.groups) < 1:
+        parser.error("number and groups must be positive")
+    measure(args.workload, setup=args.setup, current=args.current,
+            ideal=args.ideal, number=args.number, groups=args.groups)

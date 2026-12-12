@@ -97,7 +97,26 @@ class InsertRecordTests(unittest.TestCase):
 
 
 class ReadRecordTests(unittest.TestCase):
-    def test_round_trip(self):
+    def test_returns_an_immutable_copy_for_each_slot(self):
         page = empty_page(513)
-        slot = insert_record(page, b"cat")
-        self.assertEqual(read_record(page, slot), b"cat")
+        for payload in (b"", b"cat", b"\x00\xff"):
+            insert_record(page, payload)
+        self.assertEqual(read_record(bytes(page), 0), b"")
+        saved = read_record(page, 1)
+        self.assertIsInstance(saved, bytes)
+        page[-3:] = b"dog"
+        self.assertEqual(saved, b"cat")
+        self.assertEqual(read_record(page, 2), b"\x00\xff")
+
+    def test_rejects_absent_slots_and_corrupt_bounds(self):
+        page = empty_page(0)
+        insert_record(page, b"x")
+        for number in (-1, 1):
+            with self.subTest(number=number), self.assertRaises(IndexError):
+                read_record(page, number)
+        for offset, length in ((4094, 1), (4095, 2), (4097, 0)):
+            page[16:20] = offset.to_bytes(2, "little") + length.to_bytes(2, "little")
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                read_record(page, 0)
+        with self.assertRaises(ValueError):
+            read_record(page[:-1], 0)

@@ -8,11 +8,12 @@ Use Python 3.10 or newer. The project uses the standard library. Run this exampl
 
 ```sh
 python3 - <<'PY'
-from pydb_vm.io_layer.page import empty_page, insert_record, read_page_header
+from pydb_vm.io_layer.page import empty_page, insert_record, read_page_header, read_record
 
 page = empty_page(513)
 slot = insert_record(page, b"cat")
 print(slot)
+print(read_record(page, slot))
 print(read_page_header(page))
 PY
 ```
@@ -21,6 +22,7 @@ Expected output
 
 ```text
 0
+b'cat'
 PageHeader(page_id=513, lsn=0, record_start=4093, slot_count=1)
 ```
 
@@ -47,6 +49,6 @@ The suite checks the binary layout, invalid headers, successive inserts, exact f
 
 ## Roadmap
 
-The next milestone is reading a record by its slot number. Later stages add a disk pager and buffer pool, write-ahead logging, B+ tree indexes, BM25 text ranking, and SQL execution on the bytecode VM.
+The next milestone is reading and writing whole pages on disk. Later stages add a buffer pool, write-ahead logging, B+ tree indexes, BM25 text ranking, and SQL execution on the bytecode VM.
 
 The design describes the planned stages and their acceptance checks. The progress ledger tracks implemented milestones and measured performance. [Design](DESIGN.md) · [Progress and benchmarks](PROGRESS.md)

@@ -38,3 +38,30 @@ ideal: 156.73 ns/op (range 156.42–173.72)
 Practical / ideal throughput: 17.0%
 Current / practical throughput: 66.5%
 ```
+
+## Reading the measurements from entry 012 onward
+
+Use a checkout of the commit that added the entry. Run its command from the repository root. The test command for every entry is `python3 -m unittest discover -s tests -v`. One untimed warm-up precedes nine shuffled trials. Times cover the named operations and loop overhead. Fixture setup is outside the clock. The ideal column is an optimistic proxy for part of the work. When the runner prints Q1, the practical estimate is the third-fastest of nine trial averages with all production checks enabled. That estimates favorable, repeatable conditions on the current implementation. It gives no guarantee of sustainable throughput or of the fastest possible Python implementation. The two throughput ratios compare practical to proxy and current to practical. Subtract a ratio from 100% for its shortfall. Differences within the trial spread may reflect scheduling noise.
+
+File workloads use temporary files under the working directory on ext4/NVMe. Unless stated otherwise they exercise the warm Linux page cache, with no durability sync in the timed operation. Each command prints hardware, kernel, Python, concurrency and repetition counts.
+
+## 012 · Check record ownership and malformed slots
+
+Exercise empty records, immutable copies, invalid slot numbers, truncated input and out-of-range payloads. 13 tests passed.
+
+The warm, 64-byte read copies slot zero from a single immutable page. The proxy slices at a known offset and skips decoding and validation. Lookup is constant in the number of slots, with time and result storage proportional to the payload length.
+
+```sh
+python3 -m bench.measure 'Check record ownership and malformed slots' 'from pydb_vm.io_layer.page import empty_page,insert_record,read_record; buf=empty_page(0); insert_record(buf,bytes(64)); data=bytes(buf)' 'read_record(data,0)' 'data[-64:]' -n 10000 -g 1
+```
+
+```text
+Check record ownership and malformed slots
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 10000 × 1 ops per trial
+current: 1567.17 ns/op (range 1509.59–1600.55)
+ideal: 68.26 ns/op (range 64.73–72.99)
+practical estimate (observed Q1): 1557.94 ns/op
+Practical / ideal throughput: 4.4%
+Current / practical throughput: 99.4%
+```
