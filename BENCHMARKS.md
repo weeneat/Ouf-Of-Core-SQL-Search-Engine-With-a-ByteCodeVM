@@ -170,3 +170,24 @@ practical estimate (observed Q1): 22440.11 ns/op
 Practical / ideal throughput: 34.1%
 Current / practical throughput: 98.2%
 ```
+
+## 018 · Scan heap records in physical order
+
+Read one page at a time. Compare the entire reopened scan with the input and reject a mismatched page ID when the scan reaches it. 23 tests passed.
+
+Scan a single warm page holding one 64-byte row. The proxy assumes its location and skips page-count, header and slot checks. Streaming needs one frame plus the current record, while this measurement also materializes the one-row result.
+
+```sh
+python3 -m bench.measure 'Scan heap records in physical order' 'import os,tempfile; from pydb_vm.io_layer import heap; from pydb_vm.io_layer.page import empty_page,insert_record; f=tempfile.TemporaryFile(dir="."); fd=f.fileno(); payload=bytes(64); data=empty_page(0); insert_record(data,payload); os.pwrite(fd,data,0)' 'list(heap.scan_records(fd))' '[os.pread(fd,4096,0)[-64:]]' -n 1000 -g 1
+```
+
+```text
+Scan heap records in physical order
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 8268.26 ns/op (range 7856.60–13315.07)
+ideal: 709.09 ns/op (range 685.29–1260.38)
+practical estimate (observed Q1): 7943.22 ns/op
+Practical / ideal throughput: 8.9%
+Current / practical throughput: 96.1%
+```
