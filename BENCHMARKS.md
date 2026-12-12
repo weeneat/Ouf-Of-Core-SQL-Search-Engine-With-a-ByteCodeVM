@@ -128,3 +128,24 @@ practical estimate (observed Q1): 5739.74 ns/op
 Practical / ideal throughput: 54.3%
 Current / practical throughput: 97.6%
 ```
+
+## 016 · Allocate aligned pages across reopen
+
+Assign page IDs from the aligned file length. Reject a partial trailing frame and truncate an incomplete append after a write error. 21 tests passed.
+
+Append a first 4 KiB page to a fresh empty file per group. The proxy writes a prebuilt page at a known offset and skips length lookup, initialization and error handling.
+
+```sh
+python3 -m bench.measure 'Allocate aligned pages across reopen' 'import os,tempfile; from pydb_vm.io_layer import pager; from pydb_vm.io_layer.page import empty_page; f=tempfile.TemporaryFile(dir="."); fd=f.fileno(); data=empty_page(0)' 'pager.allocate_page(fd)' 'os.pwrite(fd,data,0)' -n 1 -g 128
+```
+
+```text
+Allocate aligned pages across reopen
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 128 groups × 1 × 1 ops per trial
+current: 15724.66 ns/op (range 14525.01–16806.89)
+ideal: 7901.63 ns/op (range 7265.70–8075.24)
+practical estimate (observed Q1): 14562.18 ns/op
+Practical / ideal throughput: 54.3%
+Current / practical throughput: 92.6%
+```

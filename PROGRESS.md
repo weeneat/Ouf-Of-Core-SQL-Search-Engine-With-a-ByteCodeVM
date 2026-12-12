@@ -10,6 +10,7 @@
 | 013 · Read complete pages at fixed offsets | Handle interrupted reads, short transfers and truncated pages while preserving the file cursor. 15 tests passed. | [Run 013](BENCHMARKS.md#013--read-complete-pages-at-fixed-offsets) |
 | 014 · Write complete pages at fixed offsets | Retry short and interrupted writes and reject a stalled write. Tests check adjacent pages and the file cursor. 18 tests passed. | [Run 014](BENCHMARKS.md#014--write-complete-pages-at-fixed-offsets) |
 | 015 · Serialize file writers with flock | Hold an exclusive advisory lock across a writer context and release the descriptor on exit. Verify a concurrent reader and a blocked second writer. 19 tests passed. | [Run 015](BENCHMARKS.md#015--serialize-file-writers-with-flock) |
+| 016 · Allocate aligned pages across reopen | Assign page IDs from the aligned file length. Reject a partial trailing frame and truncate an incomplete append after a write error. 21 tests passed. | [Run 016](BENCHMARKS.md#016--allocate-aligned-pages-across-reopen) |
 
 ## Current résumé bullets
 
@@ -26,6 +27,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Allocate aligned pages and roll back incomplete appends.
+**Next commit.** Append records and preserve their locations after reopening.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.

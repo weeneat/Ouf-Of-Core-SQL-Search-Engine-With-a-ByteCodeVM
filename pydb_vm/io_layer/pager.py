@@ -4,7 +4,7 @@ import fcntl
 import os
 
 
-from .page import PAGE_SIZE
+from .page import PAGE_SIZE, empty_page
 
 
 def page_offset(page_id: int) -> int:
@@ -56,3 +56,23 @@ def open_page_file(path, *, writable=False):
         yield fd
     finally:
         os.close(fd)
+
+
+def page_count(fd: int) -> int:
+    """Count complete frames, rejecting a torn trailing page."""
+    count, trailing = divmod(os.fstat(fd).st_size, PAGE_SIZE)
+    if trailing:
+        raise ValueError(f"database ends with {trailing} bytes of a partial page")
+    return count
+
+
+def allocate_page(fd: int) -> int:
+    """Append one empty frame while holding the file's exclusive writer lock."""
+    page_id = page_count(fd)
+    page = empty_page(page_id)
+    try:
+        write_page(fd, page_id, page)
+    except OSError:
+        os.ftruncate(fd, page_id * PAGE_SIZE)
+        raise
+    return page_id
