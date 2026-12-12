@@ -1,5 +1,8 @@
 """Exact positional I/O for fixed-size database pages."""
+from contextlib import contextmanager
+import fcntl
 import os
+
 
 from .page import PAGE_SIZE
 
@@ -40,3 +43,16 @@ def write_page(fd: int, page_id: int, page: bytes | bytearray) -> None:
         if not count:
             raise OSError("page write made no progress")
         written += count
+
+
+@contextmanager
+def open_page_file(path, *, writable=False):
+    """Open a reader or hold an exclusive writer lock for the context's lifetime."""
+    flags = os.O_RDWR | os.O_CREAT if writable else os.O_RDONLY
+    fd = os.open(path, flags, 0o600)
+    try:
+        if writable:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        yield fd
+    finally:
+        os.close(fd)

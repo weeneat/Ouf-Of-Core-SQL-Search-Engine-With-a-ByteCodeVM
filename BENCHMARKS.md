@@ -107,3 +107,24 @@ practical estimate (observed Q1): 1278.04 ns/op
 Practical / ideal throughput: 58.3%
 Current / practical throughput: 99.6%
 ```
+
+## 015 · Serialize file writers with flock
+
+Hold an exclusive advisory lock across a writer context and release the descriptor on exit. Verify a concurrent reader and a blocked second writer. 19 tests passed.
+
+Open and close the same existing empty file without contention. The proxy skips locking and the Python context manager. Under contention, time spent waiting for the other writer can dominate.
+
+```sh
+python3 -m bench.measure 'Serialize file writers with flock' 'import os,tempfile; from pydb_vm.io_layer.pager import open_page_file; f=tempfile.NamedTemporaryFile(dir="."); path=f.name' 'with open_page_file(path,writable=True): pass' 'os.close(os.open(path,os.O_RDWR))' -n 1000 -g 1
+```
+
+```text
+Serialize file writers with flock
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 5880.82 ns/op (range 5681.06–9448.70)
+ideal: 3115.06 ns/op (range 3046.60–5261.04)
+practical estimate (observed Q1): 5739.74 ns/op
+Practical / ideal throughput: 54.3%
+Current / practical throughput: 97.6%
+```
