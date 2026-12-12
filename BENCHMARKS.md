@@ -86,3 +86,24 @@ practical estimate (observed Q1): 1329.93 ns/op
 Practical / ideal throughput: 51.6%
 Current / practical throughput: 98.7%
 ```
+
+## 014 · Write complete pages at fixed offsets
+
+Retry short and interrupted writes and reject a stalled write. Tests check adjacent pages and the file cursor. 18 tests passed.
+
+Overwrite one warm 4 KiB page at offset 4096. A single unchecked pwrite skips validation and retries. The memoryview avoids copying the unwritten suffix in Python.
+
+```sh
+python3 -m bench.measure 'Write complete pages at fixed offsets' 'import os,tempfile; from pydb_vm.io_layer import pager; f=tempfile.TemporaryFile(dir="."); fd=f.fileno(); data=bytes(4096); os.pwrite(fd,data,4096)' 'pager.write_page(fd,1,data)' 'os.pwrite(fd,data,4096)' -n 1000 -g 1
+```
+
+```text
+Write complete pages at fixed offsets
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 1282.67 ns/op (range 1237.00–1338.07)
+ideal: 745.63 ns/op (range 704.99–772.62)
+practical estimate (observed Q1): 1278.04 ns/op
+Practical / ideal throughput: 58.3%
+Current / practical throughput: 99.6%
+```

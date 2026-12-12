@@ -23,3 +23,20 @@ def read_page(fd: int, page_id: int) -> bytearray:
             raise EOFError(f"incomplete page {page_id}: {len(page)} bytes available")
         page.extend(chunk)
     return page
+
+
+def write_page(fd: int, page_id: int, page: bytes | bytearray) -> None:
+    """Write a complete frame to a non-append descriptor without changing its cursor."""
+    start = page_offset(page_id)
+    if len(page) != PAGE_SIZE:
+        raise ValueError(f"expected a {PAGE_SIZE}-byte page, got {len(page)} bytes")
+    view = memoryview(page)
+    written = 0
+    while written < PAGE_SIZE:
+        try:
+            count = os.pwrite(fd, view[written:], start + written)
+        except InterruptedError:
+            continue
+        if not count:
+            raise OSError("page write made no progress")
+        written += count
