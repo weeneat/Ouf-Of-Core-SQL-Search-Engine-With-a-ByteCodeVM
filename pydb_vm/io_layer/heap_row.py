@@ -1,6 +1,7 @@
 """Versioned heap envelopes; untagged slots preserve legacy payload bytes."""
 from struct import Struct
 
+from .overflow import chain_chunks
 from .page import PAGE_HEADER, PAGE_SIZE, SLOT, insert_record, read_page_header
 
 VERSION = Struct("<QQ")
@@ -28,3 +29,25 @@ def put(page, kind, data):
     offset, length = SLOT.unpack_from(page, pos)
     SLOT.pack_into(page, pos, offset, kind | length)
     return slot
+
+
+def row_at(view, page, slot):
+    kind, data = entry(page, slot)
+    if kind == RAW:
+        return data
+    if kind == DEAD:
+        return None
+    if len(data) < VERSION.size:
+        raise ValueError("short tuple version")
+    xmin, xmax = VERSION.unpack_from(data)
+    if not xmin or (xmax and xmax < xmin):
+        raise ValueError("invalid tuple version")
+    visible_lsn = getattr(view, "txid", view.lsn)
+    if xmin > visible_lsn or (xmax and xmax <= visible_lsn):
+        return None
+    if kind == INLINE:
+        return data[VERSION.size:]
+    if len(data) != VERSION.size + REFERENCE.size:
+        raise ValueError("invalid overflow reference")
+    first, total = REFERENCE.unpack_from(data, VERSION.size)
+    return b"".join(chain_chunks(first, total, view.read, view.page_count))

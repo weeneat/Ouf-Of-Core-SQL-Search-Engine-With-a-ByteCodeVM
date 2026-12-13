@@ -1,6 +1,7 @@
 import unittest
+from types import SimpleNamespace
 
-from pydb_vm.io_layer.heap_row import INLINE, RAW, VERSION, entry, put
+from pydb_vm.io_layer.heap_row import INLINE, RAW, VERSION, entry, put, row_at
 from pydb_vm.io_layer.page import empty_page, insert_record
 
 
@@ -13,3 +14,12 @@ class RowEnvelopeTests(unittest.TestCase):
         data = VERSION.pack(2, 0) + b"OVF1"
         slot = put(page, INLINE, data)
         self.assertEqual(entry(page, slot), (INLINE, data))
+
+    def test_visibility_uses_birth_and_death_lsns(self):
+        page = empty_page(0)
+        slot = put(page, INLINE, VERSION.pack(2, 7) + b"visible")
+        for age, wanted in ((1, None), (2, b"visible"), (6, b"visible"), (7, None)):
+            with self.subTest(age=age):
+                self.assertEqual(row_at(SimpleNamespace(lsn=age), page, slot), wanted)
+        own_write = SimpleNamespace(lsn=1, txid=2)
+        self.assertEqual(row_at(own_write, page, slot), b"visible")

@@ -980,3 +980,34 @@ practical estimate (observed Q1): 1633.30 ns/op
 Practical / ideal throughput: 23.8%
 Current / practical throughput: 67.4%
 ```
+
+## 046 · Check visibility against row lifetimes
+
+Read inline data only for visible birth and death versions. 50 tests passed.
+
+One visible 64-byte row at xmin 3. Proxy copies known payload; skips xmin/xmax and slot checks.
+
+```sh
+python3 -m bench.measure 'Check visibility against row lifetimes' 'from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.heap_row import VERSION, INLINE, entry, put
+page = empty_page(0)
+payload = b"x"*64
+put(page, INLINE, VERSION.pack(3, 0) + payload)
+
+from pydb_vm.io_layer.heap_row import row_at
+from types import SimpleNamespace
+view=SimpleNamespace(lsn=3)
+pass' 'row_at(view,page,0)' 'bytes(memoryview(page)[-64:])' -n 300 -g 1
+```
+
+```text
+Check visibility against row lifetimes
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 4259.95 ns/op (range 4017.80–4359.47)
+ideal: 630.84 ns/op (range 600.84–655.27)
+practical estimate (observed Q1): 4038.92 ns/op
+Practical / ideal throughput: 15.6%
+Current / practical throughput: 94.8%
+```
