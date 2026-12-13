@@ -1222,3 +1222,54 @@ practical estimate (observed Q1): 20045.30 ns/op
 Practical / ideal throughput: 1.4%
 Current / practical throughput: 96.7%
 ```
+
+## 052 · Recycle overflow pages with a free list
+
+Return a released page to the same heap and verify subsequent allocation reuses it. 56 tests passed.
+
+Pop/push one reusable overflow block. Proxy only flips its two known root-head values.
+
+```sh
+python3 -m bench.measure 'Recycle overflow pages with a free list' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.wal import WalWriter
+from pydb_vm.io_layer.snapshot import Snapshot
+db, wal, ix = scratch(), scratch(), scratch()
+w = WalWriter(wal.fileno())
+w.commit([(0, empty_page(0))])
+base = Snapshot(db.fileno(), wal.fileno(), ix.fileno(), w.end)
+
+from pydb_vm.io_layer.snapshot import Transaction
+stage, index = scratch(), scratch()
+tx = Transaction(base, stage.fileno(), index.fileno())
+
+from pydb_vm.io_layer.table import Heap, DIRECTORY, SPACE
+heap = Heap.create(tx)
+
+from pydb_vm.io_layer.table import END,FREE_HEAD
+n=heap._reserve_chunk()
+heap._release_chunk(n)
+pos=tx._position(heap.root)-1+FREE_HEAD
+head=n.to_bytes(8,'"'"'little'"'"')
+end=END.to_bytes(8,'"'"'little'"'"')
+pass' 'n=heap._reserve_chunk(); heap._release_chunk(n)' 'os.pwrite(stage.fileno(), end, pos); os.pwrite(stage.fileno(), head, pos)' -n 300 -g 1
+```
+
+```text
+Recycle overflow pages with a free list
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 18876.29 ns/op (range 17787.51–31279.02)
+ideal: 1411.49 ns/op (range 1339.69–2292.93)
+practical estimate (observed Q1): 18558.56 ns/op
+Practical / ideal throughput: 7.6%
+Current / practical throughput: 98.3%
+```

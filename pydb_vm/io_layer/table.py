@@ -7,6 +7,9 @@ from .page import PAGE_HEADER, PAGE_SIZE, SLOT, read_page_header
 
 DIRECTORY = Struct("<IQ4sQQH")  # identity, LSN, kind, next directory, free list, entries
 SPACE = Struct("<IH")  # data page ID, unallocated bytes
+FREE_PAGE = Struct("<IQ4sQ")
+LINK = Struct("<Q")
+FREE_HEAD = 24
 LIMIT = (PAGE_SIZE - DIRECTORY.size) // SPACE.size
 ROOT, BRANCH = b"HRT1", b"HDI1"
 
@@ -92,7 +95,27 @@ class Heap:
             return self._store_entry(POINTER, stamp + REFERENCE.pack(first, len(payload)))
 
     def _reserve_chunk(self):
-        return self.view.allocate()
+        tx = self.view
+        root = tx.read(self.root)
+        _, head, _ = directory_fields(root, self.root, ROOT, tx.page_count)
+        if head == END:
+            return tx.allocate()
+        page_id, _, tag, link = FREE_PAGE.unpack_from(tx.read(head))
+        if page_id != head or tag != b"HFR1" or link == head or (link != END and link >= tx.page_count):
+            raise ValueError("invalid free overflow page")
+        LINK.pack_into(root, FREE_HEAD, link)
+        tx.write(self.root, root)
+        return head
+
+    def _release_chunk(self, number):
+        tx = self.view
+        root = tx.read(self.root)
+        _, head, _ = directory_fields(root, self.root, ROOT, tx.page_count)
+        page = bytearray(PAGE_SIZE)
+        FREE_PAGE.pack_into(page, 0, number, 0, b"HFR1", head)
+        tx.write(number, page)
+        LINK.pack_into(root, FREE_HEAD, number)
+        tx.write(self.root, root)
 
     def scan(self):
         """Yield ((page ID, slot), payload) for rows visible to this view."""

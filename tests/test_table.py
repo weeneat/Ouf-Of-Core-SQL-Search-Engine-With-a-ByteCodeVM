@@ -57,3 +57,13 @@ class DirectoryTests(unittest.TestCase):
             db.checkpoint()
             with db.snapshot() as view:
                 self.assertEqual(list(Heap(view, root).scan()), [(rid, data)])
+
+    def test_released_overflow_page_is_reallocated(self):
+        with TemporaryDirectory() as directory:
+            db = Database(Path(directory, "db"))
+            with db.transaction() as tx:
+                heap = Heap.create(tx)
+                number = heap._reserve_chunk()
+                heap._release_chunk(number)
+                self.assertEqual(heap._reserve_chunk(), number)
+                self.assertEqual(tx.page_count, 2)

@@ -32,7 +32,7 @@ def read_chunk(page, page_id):
     return (None if link == END else link), bytes(memoryview(page)[CHUNK.size:CHUNK.size + length])
 
 
-def chain_chunks(first, total, read, page_count):
+def chain_pages(first, total, read, page_count):
     """Yield validated chunks using a single consistent page view."""
     needed = (total + CAPACITY - 1) // CAPACITY
     if not 0 < needed <= page_count:
@@ -43,10 +43,16 @@ def chain_chunks(first, total, read, page_count):
         if not 0 <= number < page_count or number in seen:
             raise ValueError("invalid or cyclic overflow chain")
         seen.add(number)
+        current = number
         number, chunk = read_chunk(read(number), number)
         if len(chunk) != min(CAPACITY, remaining):
             raise ValueError("overflow chunk disagrees with record length")
         remaining -= len(chunk)
         if (number is None) != (remaining == 0):
             raise ValueError("overflow chain ended at the wrong position")
+        yield current, chunk
+
+
+def chain_chunks(first, total, read, page_count):
+    for _, chunk in chain_pages(first, total, read, page_count):
         yield chunk
