@@ -1,6 +1,120 @@
 # Per-commit performance evidence
 
-Each numbered entry belongs to the commit that introduced it. Times are medians of trial averages. Parentheses show their minimum and maximum. The first throughput percentage is practical divided by ideal, the second is current divided by practical. Results above 100% mean the current code beat the chosen practical comparison.
+Each numbered entry belongs to the commit that introduced it. Times are medians of trial averages. Parentheses show their minimum and maximum. In the numbered microbenchmarks the first throughput percentage is practical divided by ideal, the second is current divided by practical. Results above 100% mean the current code beat the chosen practical comparison.
+
+## Acceptance results
+
+Run `./bench.sh` from the root. The integrated engine at `ef3289d` passed the full run on Linux 7.0.0-48-generic, ext4 on NVMe. The subsequent benchmark-only changes add a flat-file comparison and explicit recovery outcome counts. Use `python3 -m bench.ingest_perf` at `e566006` or later to repeat the independent three-trial ingestion comparison. The engine uses one foreground thread. Kill checks fork short-lived children.
+
+| Query on 512 MiB of synthetic logs | Full scan | Indexed | Speedup |
+| --- | ---: | ---: | ---: |
+| Two timestamps out of 512 | 1,667.63 ms | 6.63 ms | 251.7× |
+| BM25 top 10 for `outage` | 21,122.93 ms | 28.12 ms | 751.1× |
+
+Medians from three queries per plan on an Intel Core i7-10750H with CPython 3.14.4 and NVMe storage. Every query started with an empty engine cache. Linux could cache file pages. These synthetic logs have unusually large rows and repeated text. The speedups depend heavily on selectivity, row size and the cost of retokenizing the corpus.
+
+### What each trial did
+
+The generator created 512 ASCII log bodies of 1,048,576 bytes each. Each repeats a status line with a digest derived from its header. One in 32 documents contains the term `outage`, repeated one to four times. The SQL table has a timestamp index and a full-text index. The driver commits 16 documents per batch through the WAL, checkpoints, opens a new snapshot, seeks the batch’s timestamp range and verifies every stored byte against the generator. The database occupied 541,491,200 bytes.
+
+The integrated run took 31.41 s for creation, insertion, indexing, sync, checkpoint and verification. It recorded 22,207 hits, 133,016 misses (14.31% hits), 124,824 evictions and a peak of 8,192 resident frames. Frame payloads occupied at most 32 MiB. Process RSS peaked at 65,768 KiB during ingestion and 78,644 KiB across ingestion and queries. The process reads and writes through the Linux page cache, which is outside the frame budget.
+
+| Input MiB verified | Process RSS KiB |
+| ---: | ---: |
+| 0 | 20872 |
+| 64 | 60660 |
+| 128 | 61376 |
+| 192 | 61376 |
+| 256 | 61364 |
+| 320 | 61368 |
+| 384 | 60796 |
+| 448 | 61372 |
+| 512 | 61384 |
+
+After the first 64 MiB, sampled RSS stayed within 724 KiB. The 512 MiB corpus is 16 times the page pool. The test establishes a bounded engine cache on this workload. It does not simulate 32 MiB of physical system RAM.
+
+### Matched performance comparisons
+
+All times below are milliseconds per complete operation. Each row reports the median and min–max of three measurements. The separate ingestion trial alternates the engine and the flat-file proxy. For each query the first and third pairs run the scan first. The second pair runs the index first. SQL timing includes snapshot opening, parsing, planning, VM execution, fetching and materializing output. It excludes CLI startup, EXPLAIN and validation. The process never drops the kernel cache.
+
+| Operation | Current ms (range) | Practical ms | Ideal proxy ms | Current / practical rate | Practical / ideal rate | Current / ideal rate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ingest and verify | 30,819.37 (30,468.10–32,769.48) | 30,468.10 | 752.14 | 98.9% | 2.5% | 2.4% |
+| Range scan | 1,667.63 (1,660.18–1,742.66) | 1,660.18 | 67.16 | 99.6% | 4.0% | 4.0% |
+| Range index | 6.63 (6.09–12.99) | 6.09 | 5.63 | 91.9% | 92.5% | 84.9% |
+| BM25 scan | 21,122.93 (20,085.68–22,695.23) | 20,085.68 | 62.47 | 95.1% | 0.3% | 0.3% |
+| BM25 index | 28.12 (27.43–30.71) | 27.43 | 25.72 | 97.5% | 93.8% | 91.5% |
+
+For these three-trial macrobenchmarks the practical estimate is the fastest observed full implementation, with identical checks. The ideal proxy uses the fastest measured shortcut. Both are optimistic and sensitive to scheduling and cache state. The percentages use inverse times. A 90% ratio means a 10% throughput gap. No absolute physical limit or tail-latency estimate follows from three samples.
+
+- The ingestion proxy uses raw generated bodies at known offsets with one file sync per batch and exact readback. It skips the table, log, checkpoints, indexes and memory accounting. Its three trials took 773.63 (752.14–1,208.67) ms. The database trials took 30.819, 32.769, 30.468 s in run order, yielding 16.61 MiB/s at the median.
+- The scan proxy sequentially reads the complete database in 1 MiB blocks without decoding, filtering or scoring. Its range and text trial medians (ranges) were 71.16 (67.16–71.26) and 62.71 (62.47–66.18) ms.
+- The indexed proxy opens a new snapshot and fetches the winning rows given their record IDs, bypassing index traversal, ranking and the VM. Its range and text trial medians (ranges) were 6.40 (5.63–7.31) and 25.88 (25.72–27.35) ms. The proxy and engine both reconstruct full rows even for narrow projections.
+
+### SQL and plans
+
+```sql
+SELECT ts FROM logs WHERE ts BETWEEN 27 AND 28 ORDER BY ts
+SELECT ts, score FROM logs WHERE MATCH(body, 'outage') ORDER BY score DESC LIMIT 10
+```
+
+The forced scan and indexed plans returned identical rows and scores each time. Range timestamps were 27 and 28. The ranked timestamps were 96, 224, 352, 480, 64, 192, 320, 448, 32, 160. BM25 scan time includes a full tokenization pass and spooling term counts for matching rows. The indexed path scores only posting hits and fetches ten winning rows. The following plans show the forced scan first in each pair. Each line begins with the instruction address.
+
+**Timestamp range**
+
+~~~text
+0 OPEN_CURSOR 0 logs
+1 EVAL_PRED 0 0 between 27 28
+2 ORDER_BY 0 0 False None
+3 NEXT 0 1
+4 COLUMN 2 1 0
+5 YIELD_ROW 2
+6 JUMP 3
+~~~
+
+~~~text
+0 SEEK_GE 0 logs ts 27 28
+1 ORDER_BY 0 0 False None
+2 NEXT 0 1
+3 COLUMN 2 1 0
+4 YIELD_ROW 2
+5 JUMP 2
+~~~
+
+**Ranked text**
+
+~~~text
+0 SCAN_SCORE 0 logs body outage 10
+1 LIMIT 0 10
+2 NEXT 0 1
+3 COLUMN 2 1 0
+4 COLUMN 3 1 2
+5 YIELD_ROW 2 3
+6 JUMP 2
+~~~
+
+~~~text
+0 BM25_SCORE 0 logs body outage 10
+1 LIMIT 0 10
+2 NEXT 0 1
+3 COLUMN 2 1 0
+4 COLUMN 3 1 2
+5 YIELD_ROW 2 3
+6 JUMP 2
+~~~
+
+### Crash verification
+
+The same run executed `python3 -m bench.wal_crash_check .` with seed 513. Each attempt used two pages containing the same random 16-byte payload. The driver selected 103 children for SIGKILL at an image boundary, after seven bytes of a commit marker, or after sync. It reopened the writer after each kill and checked every page after final recovery.
+
+| Outcome | Transactions |
+| --- | ---: |
+| Acknowledged and recovered | 9,897 of 9,897 |
+| Synced before death and recovered | 38 of 38 |
+| Interrupted before a complete marker and absent | 65 of 65 |
+| Partial pairs or lost acknowledgments | 0 |
+
+Repeating the 10,000-attempt test at `b53bfac` with `python3 -O -m bench.wal_crash_check .` produced the same counts with Python assertions disabled. Separate tests kill checkpoint workers during data replay and after WAL replacement. These results cover process death at the tested boundaries. They cannot establish power-loss behavior, device cache reliability or arbitrary media corruption. See entry 118 for the measured two-page commit component. No whole-harness latency target was inferred from the fault counts.
 
 ## 010 · Benchmark runner and header baseline
 
@@ -3464,4 +3578,43 @@ ideal: 605901.83 ns/op (range 596299.50–673815.83)
 practical estimate (observed Q1): 611619.16 ns/op
 Practical / ideal throughput: 99.1%
 Current / practical throughput: 99.3%
+```
+
+## 119 · Publish architecture and full-scale acceptance evidence
+
+Verify the documented ranked query and EXPLAIN after checkpointing. Record the Linux memory profile, matched timings and crash outcomes in the acceptance report. 125 tests passed.
+
+Execute a ranked SQL query for two of four matches among 32 checkpointed documents. The proxy projects two known scored IDs on a preopened view, omitting snapshot creation, SQL compilation, scoring and selection. The larger matched comparisons appear at the top of this ledger.
+
+```sh
+python3 -m bench.measure 'Publish architecture and full-scale acceptance evidence' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+    for i in range(32):
+        table.insert((i,0.5,"alert" if i%8==0 else "ok"))
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs")
+from pydb_vm.vm.machine import run
+tables={"logs":table}
+from pydb_vm.sql.engine import execute
+context.__exit__(None,None,None)
+db.checkpoint()
+sql="select ts, score from logs where match(body,'"'"'alert'"'"') order by score desc limit 2"
+hits=list(execute(db,sql))
+assert hits==list(execute(db,sql,indexes=False))
+ctx=db.snapshot()
+opened=Table.open(ctx.__enter__(),"logs")
+winners=opened.rank("body","alert",2)' 'list(execute(db,sql))' '[(opened.get(i)[0],v) for i,v in winners]' -n 40 -g 1
+```
+
+```text
+Publish architecture and full-scale acceptance evidence
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 40 × 1 ops per trial
+current: 590779.28 ns/op (range 544563.25–724147.90)
+ideal: 16757.18 ns/op (range 15528.20–27301.65)
+practical estimate (observed Q1): 578713.62 ns/op
+Practical / ideal throughput: 2.9%
+Current / practical throughput: 98.0%
 ```

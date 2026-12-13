@@ -87,3 +87,16 @@ class EngineTests(unittest.TestCase):
         full = list(execute(self.db, "explain " + join, indexes=False))
         self.assertEqual(full[1][1], "NESTED_LOOP")
         self.assertEqual(list(execute(self.db, join, indexes=False)), self.sql(join))
+
+    def test_readme_queries_after_checkpoint(self):
+        db = Database(self.db.path.parent / "events.db")
+        for statement in ("CREATE TABLE logs (ts INT, cost FLOAT, body TEXT)",
+                          "INSERT INTO logs VALUES (101, 0.1, 'mirror online')",
+                          "INSERT INTO logs VALUES (140, 2.3, 'mirror outage outage')",
+                          "INSERT INTO logs VALUES (205, 1.2, 'outage resolved')"):
+            list(execute(db, statement))
+        db.checkpoint()
+        query = "SELECT ts FROM logs WHERE MATCH(body,'outage') ORDER BY score DESC LIMIT 1"
+        self.assertEqual(list(execute(db, query)), [(140,)])
+        explain = "EXPLAIN SELECT ts FROM logs WHERE ts BETWEEN 100 AND 200"
+        self.assertEqual(next(execute(db, explain)), (0, "SEEK_GE", 0, "logs", "ts", 100, 200))

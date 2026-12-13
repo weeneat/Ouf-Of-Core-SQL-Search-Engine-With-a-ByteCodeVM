@@ -113,8 +113,17 @@
 | 116 · Honor scan hints on joins and disambiguate score columns | Select the join algorithm from the emitted opcode. Use qualified names for stored scores and expose the ranking under unqualified score during MATCH. 122 tests passed. | [Run 116](BENCHMARKS.md#116--honor-scan-hints-on-joins-and-disambiguate-score-columns) |
 | 117 · Compare indexed ingestion with a synced flat file | Generate, sync and verify identical bodies with and without database indexes. Check that both methods process a short final batch. 123 tests passed. | [Run 117](BENCHMARKS.md#117--compare-indexed-ingestion-with-a-synced-flat-file) |
 | 118 · Report recovery outcomes and reject wrong payloads under optimization | Keep payload comparisons enabled under python -O. Inject an incorrect recovered value and verify that the harness fails. Print the three outcome counts separately. 124 tests passed. | [Run 118](BENCHMARKS.md#118--report-recovery-outcomes-and-reject-wrong-payloads-under-optimization) |
+| 119 · Publish architecture and full-scale acceptance evidence | Verify the documented ranked query and EXPLAIN after checkpointing. Record the Linux memory profile, matched timings and crash outcomes in the acceptance report. 125 tests passed. | [Run 119](BENCHMARKS.md#119--publish-architecture-and-full-scale-acceptance-evidence) |
 
 ## Current résumé bullets
+
+- Built a pure-Python SQL and BM25 engine that indexed and verified 512 MiB of synthetic logs with a 32 MiB LRU-2 page pool. Recorded 124,824 evictions and 64.2 MiB peak process RSS during ingestion.
+- Compiled SQL to a register VM with predicate pushdown and EXPLAIN. On 512 synthetic logs of 1 MiB each, B+ tree range lookup and BM25 top-10 search ran 252× and 751× faster than matched scans at median latency across three trials per plan.
+- Implemented CRC32 write-ahead logging, checkpoint recovery and versioned snapshots. Recovered every acknowledged commit with zero partial pairs across 10,000 randomized two-page transactions and 103 injected SIGKILLs.
+
+[Full-scale evidence and limits](BENCHMARKS.md#acceptance-results) · Engine `ef3289d` · CPython 3.14.4, Intel Core i7-10750H, ext4/NVMe, synthetic one-MiB documents. The latency comparison starts each query with an empty engine pool and allows Linux file caching. The recovery check simulates process death.
+
+## Additional implementation evidence
 
 - Built a SQL compiler and register VM with EXPLAIN, predicate pushdown, B+ tree seeks, BM25 top-K selection and two-table joins. Verified indexed and scanned results and tested ranking under residual filters (runs 101–104).
 - Implemented stable external sorting with an eight-way merge, spill cleanup and bounded heaps for small limits. Verified ascending and descending tie order across 65 runs.
@@ -140,6 +149,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Publish full-scale benchmark results and architecture.
+**Next commit.** No required implementation milestones remain. Recheck acceptance after changes to storage or query execution.
 
-**Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.
+**Continuation checkpoint.** All six design stages have acceptance evidence. Run the unit suite, `./bench.sh` and the optional full ingestion comparison from the README to reproduce these checks. The first small-commit benchmark was 010. Subsequent numbered entries link to the [per-commit ledger](BENCHMARKS.md).
