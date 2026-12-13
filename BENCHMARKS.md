@@ -3199,3 +3199,35 @@ practical estimate (observed Q1): 23526390.51 ns/op
 Practical / ideal throughput: 8.7%
 Current / practical throughput: 99.2%
 ```
+
+## 110 · Check selective SQL against forced scans
+
+Execute the same SQL with and without indexes in new pools. Compare timestamps, scores, order and EXPLAIN on 34 synthetic logs. 116 tests passed.
+
+Retrieve two timestamps from 34 checkpointed 256-byte bodies. Each query starts with an empty engine pool. The proxy uses two known IDs on an open, warm view and skips SQL, snapshot opening and index traversal.
+
+```sh
+python3 -m bench.measure 'Check selective SQL against forced scans' 'from tempfile import TemporaryDirectory
+from pydb_vm.database import Database
+from bench.corpus import populate
+from bench.acceptance import RANGE, RANK, query
+folder=TemporaryDirectory(dir=".")
+db=Database(folder.name+"/db")
+populate(db,34,256,17)
+path=db.path
+from pydb_vm.sql.storage import Table
+ctx=db.snapshot()
+table=Table.open(ctx.__enter__(),"logs")
+ids=[rid for rid,_ in table.range("ts",27,28)]' 'query(path,RANGE,True)' '[(table.get(rid)[0],) for rid in ids]' -n 25 -g 1
+```
+
+```text
+Check selective SQL against forced scans
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 25 × 1 ops per trial
+current: 392488.00 ns/op (range 377653.92–422817.08)
+ideal: 14725.72 ns/op (range 13710.64–15767.36)
+practical estimate (observed Q1): 380556.76 ns/op
+Practical / ideal throughput: 3.9%
+Current / practical throughput: 97.0%
+```

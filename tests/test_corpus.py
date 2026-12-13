@@ -34,3 +34,19 @@ class CorpusTests(unittest.TestCase):
                 self.assertEqual([row[0] for _, row in logs.scan()], list(range(5)))
                 rid, _ = logs.rank("body", "outage", 1)[0]
                 self.assertEqual(logs.get(rid)[0], 0)
+
+    def test_control_queries(self):
+        from bench.corpus import populate
+        from bench.acceptance import RANGE, RANK, plan, query
+
+        with tempfile.TemporaryDirectory() as folder:
+            db = Database(folder + "/db")
+            populate(db, 34, 256, 17)
+            for sql, fast, slow in ((RANGE, "SEEK_GE", "OPEN_CURSOR"),
+                                    (RANK, "BM25_SCORE", "SCAN_SCORE")):
+                self.assertEqual(plan(db.path, sql, True)[0][1], fast)
+                self.assertEqual(plan(db.path, sql, False)[0][1], slow)
+                hits = query(db.path, sql, True)[0]
+                self.assertEqual(hits, query(db.path, sql, False)[0])
+                expected = [27, 28] if sql == RANGE else [32, 0]
+                self.assertEqual([hit[0] for hit in hits], expected)
