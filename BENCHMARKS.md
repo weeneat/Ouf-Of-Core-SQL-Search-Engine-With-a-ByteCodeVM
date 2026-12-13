@@ -1447,3 +1447,29 @@ practical estimate (observed Q1): 2581.66 ns/op
 Practical / ideal throughput: 8.2%
 Current / practical throughput: 99.7%
 ```
+
+## 057 · Encode and validate B+ tree nodes
+
+Store signed keys and unsigned record IDs in 4 KiB leaves and add child pointers to branch entries. Check both layouts and reject unordered keys. 61 tests passed.
+
+Decode 32 sorted entries from a warm leaf. The proxy knows the layout and payload span, skipping header checks and the linear ordering check.
+
+```sh
+python3 -m bench.measure 'Encode and validate B+ tree nodes' 'from pydb_vm.index.node import Node, HEADER, LEAF, BRANCH, ITEM, MAX_FANOUT
+node = Node(LEAF, [(i-16, i) for i in range(32)])
+frame = node.encode()
+layout = ITEM[LEAF]
+span = memoryview(frame)[HEADER.size:HEADER.size+32*layout.size]
+assert Node.decode(frame, MAX_FANOUT) == Node(LEAF, list(layout.iter_unpack(span)))' 'Node.decode(frame, MAX_FANOUT)' 'Node(LEAF, list(layout.iter_unpack(span)))' -n 1000 -g 1
+```
+
+```text
+Encode and validate B+ tree nodes
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 6701.66 ns/op (range 6545.69–9068.27)
+ideal: 1784.13 ns/op (range 1719.04–3142.50)
+practical estimate (observed Q1): 6638.35 ns/op
+Practical / ideal throughput: 26.9%
+Current / practical throughput: 99.1%
+```
