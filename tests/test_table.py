@@ -31,3 +31,17 @@ class DirectoryTests(unittest.TestCase):
                 self.assertEqual(heap._store_entry(0, b"a" * 4071), (1, 0))
                 self.assertEqual(heap._store_entry(0, b"bb"), (2, 0))
                 self.assertEqual(heap._store_entry(0, b"c"), (1, 1))
+
+    def test_inline_rows_survive_abort_and_reopen(self):
+        with TemporaryDirectory() as directory:
+            db = Database(Path(directory, "db"))
+            with db.transaction() as tx:
+                heap = Heap.create(tx)
+                root = heap.root
+                rid = heap.append(b"\x00OVF1")
+                self.assertEqual(list(heap.scan()), [(rid, b"\x00OVF1")])
+            with self.assertRaises(ValueError), db.transaction() as tx:
+                Heap(tx, root).append(b"lost")
+                raise ValueError("abort")
+            with db.snapshot() as view:
+                self.assertEqual(list(Heap(view, root).scan()), [(rid, b"\x00OVF1")])

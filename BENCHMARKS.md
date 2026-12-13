@@ -1125,3 +1125,50 @@ practical estimate (observed Q1): 4317.28 ns/op
 Practical / ideal throughput: 3.1%
 Current / practical throughput: 98.5%
 ```
+
+## 050 · Append and scan versioned rows
+
+Read inline rows after reopening and verify rollback isolation. 54 tests passed.
+
+Scan one live 64-byte row. Proxy uses its known page, slot and payload bounds.
+
+```sh
+python3 -m bench.measure 'Append and scan versioned rows' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.wal import WalWriter
+from pydb_vm.io_layer.snapshot import Snapshot
+db, wal, ix = scratch(), scratch(), scratch()
+w = WalWriter(wal.fileno())
+w.commit([(0, empty_page(0))])
+base = Snapshot(db.fileno(), wal.fileno(), ix.fileno(), w.end)
+
+from pydb_vm.io_layer.snapshot import Transaction
+stage, index = scratch(), scratch()
+tx = Transaction(base, stage.fileno(), index.fileno())
+
+from pydb_vm.io_layer.table import Heap, DIRECTORY, SPACE
+heap = Heap.create(tx)
+
+rid=heap.append(b"x"*64)
+data=tx.read(rid[0])
+pass' 'list(heap.scan())' '[(rid,bytes(memoryview(data)[-64:]))]' -n 300 -g 1
+```
+
+```text
+Append and scan versioned rows
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 20115.34 ns/op (range 12177.39–24341.15)
+ideal: 725.67 ns/op (range 690.77–873.86)
+practical estimate (observed Q1): 19410.04 ns/op
+Practical / ideal throughput: 3.7%
+Current / practical throughput: 96.5%
+```

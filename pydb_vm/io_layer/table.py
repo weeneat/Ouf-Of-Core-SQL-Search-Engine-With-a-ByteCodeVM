@@ -1,7 +1,7 @@
 """A table heap with a persistent directory of data pages and free byte counts."""
 from struct import Struct
 
-from .heap_row import RAW, put
+from .heap_row import INLINE, VERSION, put, row_at
 from .overflow import END
 from .page import PAGE_HEADER, PAGE_SIZE, SLOT, read_page_header
 
@@ -77,3 +77,22 @@ class Heap:
         self.view.write(number, frame)
         self.view.write(directory, page)
         return number, slot
+
+    def append(self, payload):
+        if len(payload) > PAGE_SIZE - PAGE_HEADER.size - SLOT.size - VERSION.size:
+            raise ValueError("payload exceeds inline capacity")
+        return self._store_entry(INLINE, VERSION.pack(self.view.txid, 0) + payload)
+
+    def scan(self):
+        """Yield ((page ID, slot), payload) for rows visible to this view."""
+        for _, page, count in self.directories():
+            for i in range(count):
+                number, _ = SPACE.unpack_from(page, DIRECTORY.size + i * SPACE.size)
+                frame = self.view.read(number)
+                header = read_page_header(frame)
+                if header.page_id != number:
+                    raise ValueError("heap data page ID mismatch")
+                for slot in range(header.slot_count):
+                    payload = row_at(self.view, frame, slot)
+                    if payload is not None:
+                        yield (number, slot), payload
