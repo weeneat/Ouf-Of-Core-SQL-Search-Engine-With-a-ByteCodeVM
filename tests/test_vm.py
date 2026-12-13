@@ -44,3 +44,8 @@ class MachineTests(unittest.TestCase):
         self.assertEqual(list(joined([(2,)], 0, table, 0, ())), [(2, 2, "a"), (2, 2, "b")])
         test = [(0, ">", 2, None)]
         self.assertEqual(list(joined([("a",)], 0, table, 1, test)), [("a", 3, "a")])
+
+    def test_order_by_and_limit(self):
+        code = [("OPEN_CURSOR", 0, "t"), ("ORDER_BY", 0, 0, True, 2),
+                *self.loop, ("JUMP", 2)]
+        self.assertEqual(list(run(code, self.tables)), [(3,), (2,)])

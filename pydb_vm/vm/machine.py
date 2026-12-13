@@ -4,6 +4,8 @@
 import operator
 from itertools import islice
 
+from .sort import ordered
+
 COMPARISONS = {"=": operator.eq, "!=": operator.ne, "<": operator.lt,
                "<=": operator.le, ">": operator.gt, ">=": operator.ge}
 
@@ -33,7 +35,7 @@ def joined(rows, left, table, right, filters):
                 yield row + other
 
 
-def run(program, tables):
+def run(program, tables, *, directory=None):
     registers = {}
     pc = 0
     while pc < len(program):
@@ -61,6 +63,10 @@ def run(program, tables):
         elif op in ("INDEX_JOIN", "NESTED_LOOP"):
             cursor, left, name, right, filters = args
             registers[cursor] = joined(registers[cursor], left, tables[name], right, filters)
+        elif op == "ORDER_BY":
+            cursor, column, descending, limit = args
+            registers[cursor] = ordered(registers[cursor], column, descending, limit,
+                                        directory=directory)
         elif op == "NEXT":
             cursor, dest = args
             row = next(registers[cursor], None)

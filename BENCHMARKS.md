@@ -2861,3 +2861,29 @@ practical estimate (observed Q1): 22086.93 ns/op
 Practical / ideal throughput: 1.6%
 Current / practical throughput: 98.4%
 ```
+
+## 100 · Execute ordered limits in the bytecode loop
+
+Connect a sort cursor to the VM and project the two largest values in order. 106 tests passed.
+
+Read the largest two values of 32 in-memory rows. The proxy exploits the known ascending order to omit heap selection and dispatch.
+
+```sh
+python3 -m bench.measure 'Execute ordered limits in the bytecode loop' 'from pydb_vm.vm.machine import run
+from types import SimpleNamespace
+rows=[(i, i/2, "red" if i%8==0 else "blue") for i in range(32)]
+table=SimpleNamespace(columns=(("ts","int"),("cost","float"),("body","text")),scan=lambda:enumerate(rows))
+tables={"logs":table}
+code=[("OPEN_CURSOR",0,"logs"),("ORDER_BY",0,0,True,2),("NEXT",0,1),("COLUMN",2,1,0),("YIELD_ROW",2),("JUMP",2)]' 'list(run(code,tables))' '[(row[0],) for row in rows[:-3:-1]]' -n 300 -g 1
+```
+
+```text
+Execute ordered limits in the bytecode loop
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 13622.36 ns/op (range 13343.07–14268.06)
+ideal: 225.33 ns/op (range 222.88–283.60)
+practical estimate (observed Q1): 13543.51 ns/op
+Practical / ideal throughput: 1.7%
+Current / practical throughput: 99.4%
+```
