@@ -67,6 +67,12 @@ def run(program, tables, *, directory=None):
             cursor, column, descending, limit = args
             registers[cursor] = ordered(registers[cursor], column, descending, limit,
                                         directory=directory)
+        elif op == "SCAN_SCORE":
+            from pydb_vm.index.scan import reference
+
+            dest, name, column, query, limit = args
+            table = tables[name]
+            registers[dest] = scored(table, reference(table, column, query, limit))
         elif op == "NEXT":
             cursor, dest = args
             row = next(registers[cursor], None)

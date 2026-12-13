@@ -78,7 +78,10 @@ def compile_select(query, tables, *, indexes=True):
         limit = query.limit if not predicates and not query.join and order == default else None
         if limit is not None:
             order = None
-        source = ("BM25_SCORE", 0, name, key, text, limit)
+        if not indexes and limit is None:
+            raise ValueError("forced text scans require a simple ranked LIMIT")
+        op = "BM25_SCORE" if indexes else "SCAN_SCORE"
+        source = (op, 0, name, key, text, limit)
         rest = predicates
     else:
         source, rest = access(query.table, schema, predicates, indexes)

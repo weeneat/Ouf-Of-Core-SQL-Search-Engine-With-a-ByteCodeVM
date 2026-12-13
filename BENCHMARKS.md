@@ -3046,3 +3046,39 @@ practical estimate (observed Q1): 260078.00 ns/op
 Practical / ideal throughput: 0.0%
 Current / practical throughput: 97.5%
 ```
+
+## 106 · Allow a forced full scan for ranked comparisons
+
+Reuse the independent scan scorer for simple top-K queries and show SCAN_SCORE in the forced plan. Verify both score lists in benchmark setup. 112 tests passed.
+
+Retokenize 32 warm rows, rank four hits and return three. The scan proxy reads all rows and returns their timestamps, omitting tokenization, hit spooling, ranking and winner fetches. The extra projections make this an approximate reference.
+
+```sh
+python3 -m bench.measure 'Allow a forced full scan for ranked comparisons' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+    for i in range(32):
+        table.insert((i,0.5,"alert" if i%8==0 else "ok"))
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs")
+from pydb_vm.vm.machine import run
+tables={"logs":table}
+from pydb_vm.sql.engine import execute
+context.__exit__(None,None,None)
+db.checkpoint()
+sql="select ts from logs where ts between 4 and 7"
+text="select ts,score from logs where match(body,'"'"'alert'"'"') limit 3"
+assert list(execute(db,text))==list(execute(db,text,indexes=False))' 'list(execute(db,text,indexes=False))' 'list(execute(db,"select ts from logs",indexes=False))' -n 10 -g 1
+```
+
+```text
+Allow a forced full scan for ranked comparisons
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 10 × 1 ops per trial
+current: 705404.90 ns/op (range 681884.40–965273.50)
+ideal: 437770.70 ns/op (range 434146.60–657178.40)
+practical estimate (observed Q1): 698596.50 ns/op
+Practical / ideal throughput: 62.7%
+Current / practical throughput: 99.0%
+```
