@@ -24,3 +24,10 @@ class SqlTests(unittest.TestCase):
         for bad in ("", "t()", "t(x bool)", "t(X int, x text)", "t(a int); drop table t"):
             with self.assertRaises(ValueError):
                 p.parse("create table " + bad)
+
+    def test_insert(self):
+        self.assertEqual(p.parse("INSERT INTO Logs VALUES (-1, .2e2, 'It''s OK', '');"),
+                         p.Insert("logs", (-1, 20.0, "It's OK", "")))
+        for bad in ("", "x", "1e999", "3,", "1 + 2", "NULL"):
+            with self.assertRaises(ValueError):
+                p.parse(f"INSERT INTO logs VALUES ({bad})")

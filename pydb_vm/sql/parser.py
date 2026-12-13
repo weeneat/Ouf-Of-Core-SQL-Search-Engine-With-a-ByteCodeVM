@@ -1,4 +1,5 @@
 """Recursive descent over the supported SQL subset."""
+import math
 from dataclasses import dataclass
 
 from .lexer import lex
@@ -12,6 +13,12 @@ _KEYWORDS = set("create table insert into values explain select from join on whe
 class Create:
     table: str
     columns: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class Insert:
+    table: str
+    values: tuple[int | float | str, ...]
 
 
 class _Parser:
@@ -48,6 +55,26 @@ class _Parser:
             result.append(item())
         return tuple(result)
 
+    def literal(self):
+        word = self.take()
+        if word.startswith("'"):
+            return word[1:-1].replace("''", "'")
+        if "." in word or "e" in word:
+            value = float(word)
+            if not math.isfinite(value):
+                raise ValueError("non-finite SQL float")
+            return value
+        return int(word)
+
+    def insert(self):
+        self.expect("into")
+        table = self.name()
+        self.expect("values")
+        self.expect("(")
+        values = self.listed(self.literal)
+        self.expect(")")
+        return Insert(table, values)
+
     def definition(self):
         name = self.name()
         kind = self.take()
@@ -69,8 +96,11 @@ class _Parser:
 
 def parse(sql: str):
     parser = _Parser(sql)
-    parser.expect("create")
-    statement = parser.create()
+    if parser.accept("create"):
+        statement = parser.create()
+    else:
+        parser.expect("insert")
+        statement = parser.insert()
     parser.accept(";")
     if parser.word is not None:
         raise ValueError(f"unexpected SQL token {parser.word!r}")

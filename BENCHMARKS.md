@@ -2318,3 +2318,24 @@ practical estimate (observed Q1): 16807.24 ns/op
 Practical / ideal throughput: 73.1%
 Current / practical throughput: 94.9%
 ```
+
+## 078 · Parse INSERT rows with typed literals
+
+Decode one VALUES tuple, including signed integers, finite floating-point numbers and doubled apostrophes. Reject expressions, missing values and floating-point overflow. 83 tests passed.
+
+Lexing the same warm SQL string skips grammar checks, literal conversion and abstract syntax tree construction.
+
+```sh
+python3 -m bench.measure 'Parse INSERT rows with typed literals' 'from pydb_vm.sql.lexer import lex, _TOKEN; sql = "INSERT INTO Logs VALUES (-1, .2e2, '"'"'It'"'"''"'"'s OK'"'"', '"'"''"'"');"; from pydb_vm.sql.parser import parse' 'parse(sql)' 'lex(sql)' -n 1000 -g 1
+```
+
+```text
+Parse INSERT rows with typed literals
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 17773.26 ns/op (range 17302.79–20778.27)
+ideal: 12460.59 ns/op (range 11881.17–13562.88)
+practical estimate (observed Q1): 17566.34 ns/op
+Practical / ideal throughput: 70.9%
+Current / practical throughput: 98.8%
+```
