@@ -1,7 +1,7 @@
 """Read a fixed committed WAL prefix over checkpointed database pages."""
 import os
 
-from .page import PAGE_SIZE
+from .page import PAGE_SIZE, empty_page
 from .pager import page_count, read_page
 from .wal import CHECKSUM, PREFIX, _pread, _pwrite_all, committed_transactions
 
@@ -60,3 +60,21 @@ class Transaction:
         except OSError:
             self.failed = True
             raise
+
+    def allocate(self):
+        page_id = self.page_count
+        fresh = empty_page(page_id)
+        self.page_count += 1
+        try:
+            self.write(page_id, fresh)
+        except Exception:
+            self.page_count -= 1
+            raise
+        return page_id
+
+    def images(self):
+        if self.failed:
+            raise RuntimeError("transaction staging failed")
+        for pos in range(0, self.end, PAGE_SIZE):
+            page = _pread(self._stage, PAGE_SIZE, pos)
+            yield int.from_bytes(page[:4], "little"), page

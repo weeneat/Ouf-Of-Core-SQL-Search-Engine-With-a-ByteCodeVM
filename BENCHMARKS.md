@@ -832,3 +832,46 @@ practical estimate (observed Q1): 2481.61 ns/op
 Practical / ideal throughput: 39.1%
 Current / practical throughput: 98.5%
 ```
+
+## 042 · Stream allocated pages to the WAL
+
+Assign fresh page IDs and publish distinct staged images as a group. 46 tests passed.
+
+Allocate one 4 KiB page. Proxy writes the prebuilt image only.
+
+```sh
+python3 -m bench.measure 'Stream allocated pages to the WAL' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.wal import WalWriter
+from pydb_vm.io_layer.snapshot import Snapshot
+db, wal, ix = scratch(), scratch(), scratch()
+w = WalWriter(wal.fileno())
+w.commit([(0, empty_page(0))])
+base = Snapshot(db.fileno(), wal.fileno(), ix.fileno(), w.end)
+
+from pydb_vm.io_layer.snapshot import Transaction
+stage, index = scratch(), scratch()
+tx = Transaction(base, stage.fileno(), index.fileno())
+
+ready = empty_page(1)
+os.ftruncate(stage.fileno(),0); os.ftruncate(index.fileno(),0); tx=Transaction(base,stage.fileno(),index.fileno())' 'tx.allocate()' 'os.pwrite(stage.fileno(), ready, 0)' -n 1 -g 40
+```
+
+```text
+Stream allocated pages to the WAL
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 40 groups × 1 × 1 ops per trial
+current: 32459.00 ns/op (range 29530.08–38092.60)
+ideal: 9394.62 ns/op (range 7620.03–11513.27)
+practical estimate (observed Q1): 29897.95 ns/op
+Practical / ideal throughput: 31.4%
+Current / practical throughput: 92.1%
+```

@@ -28,3 +28,14 @@ class SnapshotTests(unittest.TestCase):
                     page[-1] = value
                     tx.write(0, page)
                 self.assertEqual((tx.read(0)[-1], tx.end, view.read(0)[-1]), (31, 4096, 0))
+
+    def test_new_page_images_stream_into_one_wal_transaction(self):
+        with TemporaryFile() as db, TemporaryFile() as wal, TemporaryFile() as index:
+            base = Snapshot(db.fileno(), wal.fileno(), index.fileno(), 0)
+            with TemporaryFile() as staged, TemporaryFile() as mapping:
+                tx = Transaction(base, staged.fileno(), mapping.fileno())
+                self.assertEqual([tx.allocate(), tx.allocate()], [0, 1])
+                writer = WalWriter(wal.fileno())
+                self.assertEqual(writer.commit(tx.images()), 3)
+            view = Snapshot(db.fileno(), wal.fileno(), index.fileno(), writer.end)
+            self.assertEqual((view.page_count, view.read(1)[4]), (2, 2))
