@@ -20,3 +20,13 @@ class SortTests(unittest.TestCase):
         sort._write(paths[1], rows[2:])
         self.assertEqual(list(sort._merge(paths, self.key, True)),
                          sorted(rows, key=self.key, reverse=True))
+
+    def test_multiple_passes(self):
+        count = sort.FAN_IN ** 2 + 1
+        rows = [(i % 3, i) for i in range(count)]
+        for descending in (True, False):
+            for i, row in enumerate(rows):
+                sort._write(self.root / str(i), [row])
+            result = sort._passes(self.root, count, self.key, descending)
+            self.assertEqual(list(result), sorted(rows, key=self.key, reverse=descending))
+            self.assertLessEqual(len(list(self.root.iterdir())), sort.FAN_IN)

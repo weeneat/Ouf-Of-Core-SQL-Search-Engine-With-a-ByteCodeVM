@@ -2796,3 +2796,26 @@ practical estimate (observed Q1): 178379.77 ns/op
 Practical / ideal throughput: 1.0%
 Current / practical throughput: 94.7%
 ```
+
+## 097 · Cap external merge fan-in at eight files
+
+Merge 65 singleton runs through two consolidation passes and a final stream. Compare stable ascending and descending results and check the remaining file count. 103 tests passed.
+
+Merge nine runs of eight records each. The in-memory stable sort omits temporary file I/O, JSON conversions and consolidation. Each group recreates the inputs outside the clock.
+
+```sh
+python3 -m bench.measure 'Cap external merge fan-in at eight files' 'from pydb_vm.vm import sort; from operator import itemgetter; key=itemgetter(0); import tempfile; from pathlib import Path; d=tempfile.TemporaryDirectory(dir="."); root=Path(d.name); rows=[(i%8,i) for i in range(72)]
+for i in range(9):
+    sort._write(root / str(i),rows[i*8:i*8+8])' 'list(sort._passes(root,9,key,False))' 'sorted(rows,key=key)' -n 1 -g 4
+```
+
+```text
+Cap external merge fan-in at eight files
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 4 groups × 1 × 1 ops per trial
+current: 1654251.50 ns/op (range 1509066.00–1779038.74)
+ideal: 10242.25 ns/op (range 8500.00–12759.00)
+practical estimate (observed Q1): 1610614.75 ns/op
+Practical / ideal throughput: 0.6%
+Current / practical throughput: 97.4%
+```

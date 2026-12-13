@@ -91,6 +91,7 @@
 | 094 · Bind SQL names and check predicate types | Reject ambiguous columns and invalid endpoints before execution. Resolve a qualified right-hand join key. 100 tests passed. | [Run 094](BENCHMARKS.md#094--bind-sql-names-and-check-predicate-types) |
 | 095 · Choose integer seek bounds and retain residual filters | Translate strict integer comparisons into inclusive bounds, preserve other predicates and fall back to a scan for fractional bounds. 101 tests passed. | [Run 095](BENCHMARKS.md#095--choose-integer-seek-bounds-and-retain-residual-filters) |
 | 096 · Merge sorted SQL runs with stable ties | Round-trip flat SQL tuples through UTF-8 JSON lines. Preserve duplicate-key order, a signed integer boundary, Unicode and embedded newlines in descending output. 102 tests passed. | [Run 096](BENCHMARKS.md#096--merge-sorted-sql-runs-with-stable-ties) |
+| 097 · Cap external merge fan-in at eight files | Merge 65 singleton runs through two consolidation passes and a final stream. Compare stable ascending and descending results and check the remaining file count. 103 tests passed. | [Run 097](BENCHMARKS.md#097--cap-external-merge-fan-in-at-eight-files) |
 
 ## Current résumé bullets
 
@@ -117,6 +118,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Cap external merge fan-in at eight files.
+**Next commit.** Spill large sorts to temporary runs.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.
