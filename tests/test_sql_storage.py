@@ -89,3 +89,36 @@ class SQLTables(unittest.TestCase):
             self.assertEqual(logs.rank("body", "sky", 1)[0][0], ids[0])
             self.assertRaises(ValueError, logs.rank, "cost", "x", 1)
             self.assertRaises(ValueError, list, logs.range("body", 4, 5))
+
+    def test_failed_text_write_aborts_heap_and_integer_index(self):
+        from unittest.mock import patch
+        from pydb_vm.sql.storage import Table, TextIndex
+
+        with self.db.transaction() as tx:
+            Table.create(tx, "logs", COLUMNS)
+        with self.assertRaisesRegex(RuntimeError, "staging failed"):
+            with self.db.transaction() as tx:
+                logs = Table.open(tx, "logs")
+                with patch.object(TextIndex, "add", side_effect=OSError):
+                    self.assertRaises(OSError, logs.insert, (1, 0, "failed"))
+        with self.db.snapshot() as view:
+            logs = Table.open(view, "logs")
+            self.assertEqual(list(logs.scan()), [])
+            self.assertEqual(list(logs.range("ts", 1, 1)), [])
+            self.assertEqual(logs.rank("body", "failed", 1), [])
+
+    def test_indexes_share_snapshot(self):
+        from pydb_vm.sql.storage import Table
+
+        with self.db.transaction() as tx:
+            Table.create(tx, "logs", COLUMNS)
+        with self.db.snapshot() as before:
+            old = Table.open(before, "logs")
+            with self.db.transaction() as tx:
+                rid = Table.open(tx, "logs").insert((7, 0, "ready"))
+            self.assertEqual(list(old.range("ts", 7, 7)), [])
+            self.assertEqual(old.rank("body", "ready", 1), [])
+            with self.db.snapshot() as after:
+                new = Table.open(after, "logs")
+                self.assertEqual(list(new.range("ts", 7, 7)), [(rid, (7, 0.0, "ready"))])
+                self.assertEqual(new.rank("body", "ready", 1)[0][0], rid)

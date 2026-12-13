@@ -2547,3 +2547,31 @@ practical estimate (observed Q1): 52427.78 ns/op
 Practical / ideal throughput: 57.4%
 Current / practical throughput: 99.4%
 ```
+
+## 088 · Verify SQL index rollback and snapshot isolation
+
+Inject a text write failure after heap and integer changes. Check atomic rollback and compare both indexes across two snapshots spanning a committed insert. 94 tests passed.
+
+Rank two of four matches in a 32-row snapshot with an eight-frame pool. The proxy selects from known scores and skips metadata, dictionary, postings and length lookups plus BM25 scoring. The tests exercise rollback separately.
+
+```sh
+python3 -m bench.measure 'Verify SQL index rollback and snapshot isolation' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+    for i in range(32):
+        table.insert((i,0.5,"alert" if i%8==0 else "ok"))
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs"); import heapq; scores=list(table.scores("body","alert"))' 'table.rank("body","alert",2)' 'heapq.nsmallest(2, scores, key=lambda hit: (-hit[1], hit[0]))' -n 50 -g 1
+```
+
+```text
+Verify SQL index rollback and snapshot isolation
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 50 × 1 ops per trial
+current: 206127.24 ns/op (range 198192.82–295452.74)
+ideal: 1952.32 ns/op (range 1819.92–3793.42)
+practical estimate (observed Q1): 203722.06 ns/op
+Practical / ideal throughput: 1.0%
+Current / practical throughput: 98.8%
+```
