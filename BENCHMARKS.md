@@ -2603,3 +2603,29 @@ practical estimate (observed Q1): 361177.80 ns/op
 Practical / ideal throughput: 36.6%
 Current / practical throughput: 98.9%
 ```
+
+## 090 · Dispatch register bytecode over a row cursor
+
+Open a cursor, advance to EOF and copy one column per row into a scalar result register. Reject unknown instructions. 96 tests passed.
+
+Project 32 memory-resident rows. The list comprehension skips cursor enumeration, dispatch, register storage and generator yields.
+
+```sh
+python3 -m bench.measure 'Dispatch register bytecode over a row cursor' 'from pydb_vm.vm.machine import run
+from types import SimpleNamespace
+rows=[(i, i/2, "red" if i%8==0 else "blue") for i in range(32)]
+table=SimpleNamespace(columns=(("ts","int"),("cost","float"),("body","text")),scan=lambda:enumerate(rows))
+tables={"logs":table}
+code=[("OPEN_CURSOR",0,"logs"),("NEXT",0,1),("COLUMN",2,1,0),("YIELD_ROW",2),("JUMP",1)]' 'list(run(code,tables))' '[(row[0],) for row in rows]' -n 128 -g 1
+```
+
+```text
+Dispatch register bytecode over a row cursor
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 128 × 1 ops per trial
+current: 52211.00 ns/op (range 49397.42–54665.18)
+ideal: 1349.11 ns/op (range 1270.47–1862.69)
+practical estimate (observed Q1): 51565.66 ns/op
+Practical / ideal throughput: 2.6%
+Current / practical throughput: 98.8%
+```
