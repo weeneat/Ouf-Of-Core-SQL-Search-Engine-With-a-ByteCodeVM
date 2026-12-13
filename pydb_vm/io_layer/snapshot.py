@@ -25,3 +25,38 @@ class Snapshot:
         if pos:
             return bytearray(_pread(self._wal, PAGE_SIZE, pos))
         return read_page(self._db, page_id)
+
+
+class Transaction:
+    """Stage distinct after-images in a temporary file before WAL publication."""
+    def __init__(self, base, stage_fd, index_fd):
+        self._base, self._stage, self._index = base, stage_fd, index_fd
+        self.page_count, self.lsn = base.page_count, base.lsn
+        self.txid = self.lsn + 1
+        self.end, self.failed = 0, False
+
+    def _position(self, page_id):
+        return int.from_bytes(os.pread(self._index, 8, page_id * 8), "little")
+
+    def read(self, page_id):
+        if not 0 <= page_id < self.page_count:
+            raise IndexError("page outside transaction")
+        value = self._position(page_id)
+        if value:
+            return bytearray(_pread(self._stage, PAGE_SIZE, value - 1))
+        return self._base.read(page_id)
+
+    def write(self, page_id, page):
+        if not 0 <= page_id < self.page_count or len(page) != PAGE_SIZE:
+            raise ValueError("invalid transaction page")
+        if int.from_bytes(page[:4], "little") != page_id:
+            raise ValueError("transaction page ID mismatch")
+        pos = self._position(page_id)
+        try:
+            _pwrite_all(self._stage, page, pos - 1 if pos else self.end)
+            if not pos:
+                _pwrite_all(self._index, (self.end + 1).to_bytes(8, "little"), page_id * 8)
+                self.end += PAGE_SIZE
+        except OSError:
+            self.failed = True
+            raise

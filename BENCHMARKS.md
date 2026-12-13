@@ -789,3 +789,46 @@ practical estimate (observed Q1): 4661.56 ns/op
 Practical / ideal throughput: 41.2%
 Current / practical throughput: 94.9%
 ```
+
+## 041 · Stage private page versions on disk
+
+Store repeated updates to a page in the same private slot. Verify they stay invisible outside the transaction. 45 tests passed.
+
+One staged 4 KiB page, hot file cache. Proxy skips sparse-index lookup.
+
+```sh
+python3 -m bench.measure 'Stage private page versions on disk' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.wal import WalWriter
+from pydb_vm.io_layer.snapshot import Snapshot
+db, wal, ix = scratch(), scratch(), scratch()
+w = WalWriter(wal.fileno())
+w.commit([(0, empty_page(0))])
+base = Snapshot(db.fileno(), wal.fileno(), ix.fileno(), w.end)
+
+from pydb_vm.io_layer.snapshot import Transaction
+stage, index = scratch(), scratch()
+tx = Transaction(base, stage.fileno(), index.fileno())
+
+tx.write(0, empty_page(0))
+pass' 'tx.read(0)' 'bytearray(os.pread(stage.fileno(), 4096, 0))' -n 300 -g 1
+```
+
+```text
+Stage private page versions on disk
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 2518.35 ns/op (range 2372.52–4968.60)
+ideal: 969.66 ns/op (range 884.33–1829.91)
+practical estimate (observed Q1): 2481.61 ns/op
+Practical / ideal throughput: 39.1%
+Current / practical throughput: 98.5%
+```
