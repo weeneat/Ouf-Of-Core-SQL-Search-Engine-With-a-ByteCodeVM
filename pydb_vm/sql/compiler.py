@@ -62,11 +62,25 @@ def finish(program, schema, query, order):
 
 
 def compile_select(query, tables, *, indexes=True):
-    if query.join or any(p.op == "match" for p in query.predicates):
-        raise ValueError("unsupported cursor")
-    schema = Schema(tables, query.table)
-    predicates = [schema.bind(p) for p in query.predicates]
+    terms = [p for p in query.predicates if p.op == "match"]
+    if query.join or len(terms) > 1:
+        raise ValueError("unsupported cursor combination")
+    schema = Schema(tables, query.table, match=bool(terms))
+    predicates = [schema.bind(p) for p in query.predicates if p.op != "match"]
     order = (schema.resolve(query.order[0]), query.order[1]) if query.order else None
-    source, rest = access(query.table, schema, predicates, indexes)
+    if terms:
+        column, _, text, _ = schema.bind(terms[0])
+        name, key, kind = schema.columns[column]
+        if name != query.table or kind != "text":
+            raise ValueError("MATCH requires a text column in the first table")
+        default = (schema.width, True)
+        order = order or default
+        limit = query.limit if not predicates and order == default else None
+        if limit is not None:
+            order = None
+        source = ("BM25_SCORE", 0, name, key, text, limit)
+        rest = predicates
+    else:
+        source, rest = access(query.table, schema, predicates, indexes)
     program = [source, *(("EVAL_PRED", 0, *p) for p in rest)]
     return finish(program, schema, query, order)

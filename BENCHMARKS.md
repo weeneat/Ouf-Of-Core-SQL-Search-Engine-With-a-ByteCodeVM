@@ -2916,3 +2916,32 @@ practical estimate (observed Q1): 7360.52 ns/op
 Practical / ideal throughput: 0.8%
 Current / practical throughput: 99.3%
 ```
+
+## 102 · Push safe top K limits into ranked searches
+
+Rank by score by default. Keep all candidate hits when an additional filter would invalidate early truncation. 108 tests passed.
+
+Compile a parsed top-two MATCH. The prebuilt program copy skips name and type checks and limit pushdown.
+
+```sh
+python3 -m bench.measure 'Push safe top K limits into ranked searches' 'from pydb_vm.vm.machine import run
+from types import SimpleNamespace
+rows=[(i, i/2, "red" if i%8==0 else "blue") for i in range(32)]
+table=SimpleNamespace(columns=(("ts","int"),("cost","float"),("body","text")),scan=lambda:enumerate(rows))
+tables={"logs":table}
+from pydb_vm.sql.parser import parse
+from pydb_vm.sql.compiler import compile_select
+q=parse("select ts, score from logs where match(body,'"'"'red'"'"') order by score desc limit 2")
+code=compile_select(q,tables)' 'compile_select(q,tables)' 'code.copy()' -n 1000 -g 1
+```
+
+```text
+Push safe top K limits into ranked searches
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 6748.43 ns/op (range 6231.68–7044.64)
+ideal: 64.16 ns/op (range 60.11–64.99)
+practical estimate (observed Q1): 6654.91 ns/op
+Practical / ideal throughput: 1.0%
+Current / practical throughput: 98.6%
+```

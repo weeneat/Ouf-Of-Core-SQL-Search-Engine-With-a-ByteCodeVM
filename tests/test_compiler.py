@@ -40,3 +40,18 @@ class CompilerTests(unittest.TestCase):
         for enabled in (False, True):
             code = compile_select(query, self.tables, indexes=enabled)
             self.assertEqual(list(run(code, self.tables)), [("y", 3)])
+
+    def test_rank_limit_cannot_hide_a_matching_row(self):
+        from pydb_vm.sql.compiler import compile_select
+        from pydb_vm.vm.machine import run
+
+        table = self.tables["t"]
+        table.scores = lambda col, text: iter([(0, 2.0), (1, 1.0)])
+        table.get = [(1, "a a"), (2, "a")].__getitem__
+        base = "select id,score from t where match(body,'a')"
+        code = compile_select(parse(base + " limit 1"), self.tables)
+        self.assertEqual(code[0], ("BM25_SCORE", 0, "t", "body", "a", 1))
+        filtered = parse(base + " and id=2 order by score desc limit 1")
+        code = compile_select(filtered, self.tables)
+        self.assertIsNone(code[0][-1])
+        self.assertEqual(list(run(code, self.tables)), [(2, 1.0)])
