@@ -98,3 +98,23 @@ class WalWriter:
             os.ftruncate(fd, self.end)
             os.fsync(fd)
         self.ready = True
+
+    def commit(self, pages):
+        """Sync (page_id, 4 KiB image) pairs, returning the commit LSN."""
+        if not self.ready:
+            raise RuntimeError("reopen WAL after failed commit")
+        self.ready = False
+        pos, lsn, count = self.end, self.lsn, 0
+        for page_id, page in pages:
+            if len(page) != PAGE_SIZE or int.from_bytes(page[:4], "little") != page_id:
+                raise ValueError("WAL image has invalid size or page ID")
+            image = bytearray(page)
+            lsn += 1
+            image[4:12] = lsn.to_bytes(8, "little")
+            pos = _pwrite_all(self.fd, frame(IMAGE, lsn, page_id, image), pos)
+            count += 1
+        commit_lsn = lsn + 1
+        pos = _pwrite_all(self.fd, frame(COMMIT, commit_lsn, count), pos)
+        os.fsync(self.fd)
+        self.lsn, self.end, self.ready = commit_lsn, pos, True
+        return commit_lsn

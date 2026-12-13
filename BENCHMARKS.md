@@ -469,3 +469,31 @@ practical estimate (observed Q1): 15924.95 ns/op
 Practical / ideal throughput: 6.4%
 Current / practical throughput: 75.4%
 ```
+
+## 030 · Sync page images before acknowledging commit
+
+Stamp each page with its LSN and require a successful WAL fsync. Simulate short writes and failed sync. 36 tests passed.
+
+Append and fsync one 4,136-byte transaction on an empty file. The proxy issues one write of precomputed bytes and fsync, skipping validation, stamping, framing and retries. Sync latency depends on storage and background traffic.
+
+```sh
+python3 -m bench.measure 'Sync page images before acknowledging commit' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)
+f=tempfile.TemporaryFile(dir=".")
+fd=f.fileno()
+writer=w.WalWriter(fd)' 'writer.commit([(0,page)])' 'os.pwrite(fd,tx,0); os.fsync(fd)' -n 1 -g 8
+```
+
+```text
+Sync page images before acknowledging commit
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 8 groups × 1 × 1 ops per trial
+current: 623870.37 ns/op (range 610461.12–664519.00)
+ideal: 606549.50 ns/op (range 596826.62–629221.13)
+practical estimate (observed Q1): 617460.25 ns/op
+Practical / ideal throughput: 98.2%
+Current / practical throughput: 99.0%
+```

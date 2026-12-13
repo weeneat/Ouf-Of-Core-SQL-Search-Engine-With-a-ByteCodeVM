@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from pydb_vm.io_layer.page import empty_page
 from pydb_vm.io_layer.wal import COMMIT, IMAGE, decode_frame, frame, read_frame_at
 from pydb_vm.io_layer.wal import committed_transactions
 from pydb_vm.io_layer.wal import WalWriter, _pwrite_all
@@ -72,3 +73,22 @@ class WalWriterTests(unittest.TestCase):
             with patch("os.pwrite", side_effect=lambda fd, data, off: write(fd, data[:2], off)):
                 self.assertEqual(_pwrite_all(file.fileno(), b"data", 2), 6)
             self.assertEqual(file.read(), b"\0\0data")
+
+    def test_commit_syncs_and_stamps_copies(self):
+        with tempfile.TemporaryFile() as file:
+            fd = file.fileno()
+            writer = WalWriter(fd)
+            page = empty_page(3)
+            with patch("os.fsync", wraps=os.fsync) as sync:
+                self.assertEqual(writer.commit([(3, page), (3, page)]), 3)
+                sync.assert_called_once_with(fd)
+            (kind, lsn, number, image), offset = read_frame_at(fd, 0)
+            self.assertEqual((kind, lsn, number), (IMAGE, 1, 3))
+            self.assertEqual(int.from_bytes(image[4:12], "little"), 1)
+            self.assertEqual(page[4:12], bytes(8))
+            self.assertEqual(read_frame_at(fd, offset)[0][1], 2)
+            with self.assertRaises(ValueError):
+                writer.commit([(3, page), (4, page)])
+            with self.assertRaises(RuntimeError):
+                writer.commit([])
+            self.assertEqual(WalWriter(fd).lsn, 3)
