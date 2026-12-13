@@ -122,3 +122,14 @@ class SQLTables(unittest.TestCase):
                 new = Table.open(after, "logs")
                 self.assertEqual(list(new.range("ts", 7, 7)), [(rid, (7, 0.0, "ready"))])
                 self.assertEqual(new.rank("body", "ready", 1)[0][0], rid)
+
+    def test_scan_matches_rank(self):
+        from bench.reference import reference
+        from pydb_vm.sql.storage import Table
+
+        with self.db.transaction() as tx:
+            table = Table.create(tx, "docs", COLUMNS)
+            for text in ("snow", "", "snow", "tea tea", "tea snow", "☃"):
+                table.insert((1, 0, text))
+            for query in ("Tea tea snow", "snow", "lost", ""):
+                self.assertEqual(reference(table, "body", query, 2), table.rank("body", query, 2))

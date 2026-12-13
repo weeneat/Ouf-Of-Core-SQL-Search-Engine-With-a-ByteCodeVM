@@ -2575,3 +2575,31 @@ practical estimate (observed Q1): 203722.06 ns/op
 Practical / ideal throughput: 1.0%
 Current / practical throughput: 98.8%
 ```
+
+## 089 · Score full scans independently of text indexes
+
+Tokenize heap rows in one pass and spool term counts for hits. Compare scores, repeated words, missing terms and ties with the ranked cursor. 95 tests passed.
+
+Scan 32 warm records with four matches and keep three. The proxy decodes every row but skips tokenization, temporary file I/O, scoring and selection.
+
+```sh
+python3 -m bench.measure 'Score full scans independently of text indexes' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+    for i in range(32):
+        table.insert((i,0.5,"alert" if i%8==0 else "ok"))
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs"); import heapq; scores=list(table.scores("body","alert")); from bench.reference import reference' 'reference(table, "body", "alert", 3)' 'sum(1 for _ in table.scan())' -n 100 -g 1
+```
+
+```text
+Score full scans independently of text indexes
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 100 × 1 ops per trial
+current: 365260.99 ns/op (range 352807.30–478886.95)
+ideal: 132271.67 ns/op (range 126123.93–145425.67)
+practical estimate (observed Q1): 361177.80 ns/op
+Practical / ideal throughput: 36.6%
+Current / practical throughput: 98.9%
+```
