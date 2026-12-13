@@ -3011,3 +3011,38 @@ practical estimate (observed Q1): 314570.57 ns/op
 Practical / ideal throughput: 17.3%
 Current / practical throughput: 97.3%
 ```
+
+## 105 · Verify EXPLAIN and cross-table SQL results
+
+Assert the first opcode and instruction numbering for scans, ranges and ranked searches. Check duplicates, score order and join filters on persistent tables. 112 tests passed.
+
+Explain a selective range query on a warm 32-row database. Copying the precomputed plan omits opening the snapshot, binding and compilation. Neither path fetches the selected rows.
+
+```sh
+python3 -m bench.measure 'Verify EXPLAIN and cross-table SQL results' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+    for i in range(32):
+        table.insert((i,0.5,"alert" if i%8==0 else "ok"))
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs")
+from pydb_vm.vm.machine import run
+tables={"logs":table}
+from pydb_vm.sql.engine import execute
+context.__exit__(None,None,None)
+db.checkpoint()
+sql="select ts from logs where ts between 4 and 7"
+plan=list(execute(db,"explain "+sql))' 'list(execute(db,"explain "+sql))' 'plan.copy()' -n 60 -g 1
+```
+
+```text
+Verify EXPLAIN and cross-table SQL results
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 60 × 1 ops per trial
+current: 266699.70 ns/op (range 210197.50–362905.65)
+ideal: 85.22 ns/op (range 70.95–143.93)
+practical estimate (observed Q1): 260078.00 ns/op
+Practical / ideal throughput: 0.0%
+Current / practical throughput: 97.5%
+```

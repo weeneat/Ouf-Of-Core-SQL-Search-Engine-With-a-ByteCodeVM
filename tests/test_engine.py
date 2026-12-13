@@ -22,3 +22,27 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(self.sql("select * from logs where ts=3"), [(3, 2.5, "done")])
         self.assertEqual(self.sql("select ts from logs where match(body,'test') limit 1"), [(2,)])
         self.assertRaises(ValueError, self.sql, "select missing from logs")
+
+    def test_explain_and_results(self):
+        for condition, opcode in (("cost>1", "OPEN_CURSOR"), ("ts between 1 and 2", "SEEK_GE"),
+                                  ("match(body,'test')", "BM25_SCORE")):
+            sql = f"select ts from logs where {condition} limit 2"
+            plan = self.sql("explain " + sql)
+            self.assertEqual(plan[0][1], opcode)
+            self.assertEqual([item[0] for item in plan], list(range(len(plan))))
+            self.assertEqual(plan[-1][1], "JUMP")
+        self.assertEqual(self.sql("select ts from logs where cost>1 order by ts"), [(1,), (3,)])
+        self.assertEqual(self.sql("select ts from logs where ts between 1 and 2"), [(1,), (2,)])
+
+    def test_join_in_snapshot(self):
+        self.sql("create table owners(ts int, name text)")
+        for row in ("1,'Ann'", "2,'Bob'", "2,'Cal'"):
+            self.sql(f"insert into owners values ({row})")
+        base = "from logs join owners on logs.ts=owners.ts"
+        rows = self.sql(f"select logs.ts,name {base} where cost<2 order by name desc")
+        self.assertEqual(rows, [(2, "Cal"), (2, "Bob")])
+        ranked = self.sql(f"select name,score {base} where match(body,'test') and name!='Bob'")
+        self.assertEqual([r[0] for r in ranked], ["Cal", "Ann"])
+        self.assertGreater(ranked[0][1], ranked[1][1])
+        self.assertRaises(ValueError, self.sql, "select ts " + base)
+        self.assertRaises(ValueError, self.sql, "select * from logs join owners on ts=name")
