@@ -441,3 +441,31 @@ practical estimate (observed Q1): 12786.64 ns/op
 Practical / ideal throughput: 5.5%
 Current / practical throughput: 99.0%
 ```
+
+## 029 · Reopen writers at the last commit
+
+Discard an incomplete tail before reuse. Retain the last complete commit LSN. 35 tests passed.
+
+Reopen on an intact 4,136-byte prefix. A raw warm read skips frame validation, file length and state initialization. No truncation on this path.
+
+```sh
+python3 -m bench.measure 'Reopen writers at the last commit' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)
+f=tempfile.TemporaryFile(dir=".")
+fd=f.fileno()
+os.pwrite(fd,tx,0)' 'w.WalWriter(fd)' 'os.pread(fd,4136,0)' -n 300 -g 1
+```
+
+```text
+Reopen writers at the last commit
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 21133.91 ns/op (range 15429.63–27918.12)
+ideal: 1012.91 ns/op (range 633.09–1100.61)
+practical estimate (observed Q1): 15924.95 ns/op
+Practical / ideal throughput: 6.4%
+Current / practical throughput: 75.4%
+```

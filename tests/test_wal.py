@@ -1,9 +1,11 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from pydb_vm.io_layer.wal import COMMIT, IMAGE, decode_frame, frame, read_frame_at
 from pydb_vm.io_layer.wal import committed_transactions
+from pydb_vm.io_layer.wal import WalWriter, _pwrite_all
 
 
 class FrameTests(unittest.TestCase):
@@ -52,3 +54,21 @@ class TransactionTests(unittest.TestCase):
                 os.pwrite(fd, bad_commit, len(first + second))
                 with self.assertRaises(ValueError):
                     list(committed_transactions(fd))
+
+
+class WalWriterTests(unittest.TestCase):
+    def test_discards_uncommitted_suffix_before_reuse(self):
+        committed = frame(COMMIT, 8, 0)
+        with tempfile.TemporaryFile() as file:
+            fd = file.fileno()
+            _pwrite_all(fd, committed + frame(IMAGE, 9, 0, bytes(4096)), 0)
+            writer = WalWriter(fd)
+            self.assertEqual((writer.lsn, writer.end), (8, len(committed)))
+            self.assertEqual(os.fstat(fd).st_size, len(committed))
+
+    def test_retries_short_writes(self):
+        write = os.pwrite
+        with tempfile.TemporaryFile() as file:
+            with patch("os.pwrite", side_effect=lambda fd, data, off: write(fd, data[:2], off)):
+                self.assertEqual(_pwrite_all(file.fileno(), b"data", 2), 6)
+            self.assertEqual(file.read(), b"\0\0data")

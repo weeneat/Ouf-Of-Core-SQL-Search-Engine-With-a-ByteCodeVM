@@ -73,3 +73,28 @@ def committed_transactions(fd: int):
                 raise ValueError("WAL commit page count mismatch")
             yield lsn, start, offset
             start, image_count = offset, 0
+
+
+def _pwrite_all(fd, raw, offset):
+    remaining = memoryview(raw)
+    while remaining:
+        written = os.pwrite(fd, remaining, offset)
+        if not written:
+            raise OSError("short WAL write without progress")
+        offset += written
+        remaining = remaining[written:]
+    return offset
+
+
+class WalWriter:
+    """Own appends to a non-O_APPEND descriptor under an external writer lock."""
+
+    def __init__(self, fd):
+        self.fd = fd
+        self.lsn = self.end = 0
+        for self.lsn, _, self.end in committed_transactions(fd):
+            pass
+        if os.fstat(fd).st_size != self.end:
+            os.ftruncate(fd, self.end)
+            os.fsync(fd)
+        self.ready = True
