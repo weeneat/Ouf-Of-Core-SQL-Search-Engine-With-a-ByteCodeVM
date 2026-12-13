@@ -2,7 +2,7 @@
 from struct import Struct
 
 from .overflow import chain_chunks
-from .page import PAGE_HEADER, PAGE_SIZE, SLOT, insert_record, read_page_header
+from .page import PAGE_HEADER, PAGE_SIZE, SLOT, empty_page, insert_record, read_page_header
 
 VERSION = Struct("<QQ")
 REFERENCE = Struct("<IQ")
@@ -51,3 +51,24 @@ def row_at(view, page, slot):
         raise ValueError("invalid overflow reference")
     first, total = REFERENCE.unpack_from(data, VERSION.size)
     return b"".join(chain_chunks(first, total, view.read, view.page_count))
+
+
+def tombstone(page, slot, xmax):
+    """Compact live payloads and keep all existing slot numbers stable."""
+    kind, deleted = entry(page, slot)
+    if kind == DEAD:
+        raise KeyError("record was already deleted")
+    header = read_page_header(page)
+    compact = empty_page(header.page_id)
+    compact[4:12] = page[4:12]
+    if kind == RAW:
+        marker = b""  # Legacy rows can be shorter than the version stamp.
+    else:
+        if len(deleted) < VERSION.size:
+            raise ValueError("short tuple version")
+        xmin, _ = VERSION.unpack_from(deleted)
+        marker = VERSION.pack(xmin, xmax)
+    for i in range(header.slot_count):
+        other_kind, data = (DEAD, marker) if i == slot else entry(page, i)
+        put(compact, other_kind, data)
+    return compact

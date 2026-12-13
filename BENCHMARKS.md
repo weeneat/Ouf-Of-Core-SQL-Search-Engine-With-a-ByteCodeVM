@@ -1273,3 +1273,34 @@ practical estimate (observed Q1): 18558.56 ns/op
 Practical / ideal throughput: 7.6%
 Current / practical throughput: 98.3%
 ```
+
+## 053 · Compact rows while preserving slot numbers
+
+Replace a removed tuple with a death marker and preserve the surviving record ID. 57 tests passed.
+
+Compact a two-row page. Proxy copies the precomputed final 4 KiB page.
+
+```sh
+python3 -m bench.measure 'Compact rows while preserving slot numbers' 'from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.heap_row import VERSION, INLINE, entry, put
+page = empty_page(0)
+payload = b"x"*64
+put(page, INLINE, VERSION.pack(3, 0) + payload)
+
+from pydb_vm.io_layer.heap_row import tombstone
+put(page, INLINE, VERSION.pack(4,0)+b"keep")
+expected=tombstone(page,0,7)
+pass' 'tombstone(page,0,7)' 'bytearray(expected)' -n 300 -g 1
+```
+
+```text
+Compact rows while preserving slot numbers
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 8871.28 ns/op (range 8676.13–9899.37)
+ideal: 209.87 ns/op (range 208.84–328.19)
+practical estimate (observed Q1): 8774.70 ns/op
+Practical / ideal throughput: 2.4%
+Current / practical throughput: 98.9%
+```

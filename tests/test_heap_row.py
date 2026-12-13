@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
 
-from pydb_vm.io_layer.heap_row import INLINE, RAW, VERSION, entry, put, row_at
+from pydb_vm.io_layer.heap_row import DEAD, INLINE, RAW, VERSION, entry, put, row_at, tombstone
 from pydb_vm.io_layer.page import empty_page, insert_record
 
 
@@ -23,3 +23,12 @@ class RowEnvelopeTests(unittest.TestCase):
                 self.assertEqual(row_at(SimpleNamespace(lsn=age), page, slot), wanted)
         own_write = SimpleNamespace(lsn=1, txid=2)
         self.assertEqual(row_at(own_write, page, slot), b"visible")
+
+    def test_compaction_retains_slot_numbers_and_death_version(self):
+        page = empty_page(0)
+        put(page, INLINE, VERSION.pack(2, 0) + b"x" * 1000)
+        put(page, RAW, b"keep")
+        compact = tombstone(page, 0, 7)
+        self.assertEqual(entry(compact, 0), (DEAD, VERSION.pack(2, 7)))
+        self.assertEqual(entry(compact, 1), (RAW, b"keep"))
+        self.assertIsNone(row_at(SimpleNamespace(lsn=7), compact, 0))
