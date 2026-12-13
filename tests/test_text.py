@@ -84,3 +84,15 @@ class DiskTextTests(unittest.TestCase):
             self.assertEqual([doc for doc, _ in index.rank("coffee", 1)], [5])
             self.assertEqual(index.rank("missing", 10), [])
             self.assertEqual(index.rank("tea", 0), [])
+
+    def test_ingest_commits_complete_batches(self):
+        from pydb_vm.index.ingest import ingest
+        with self.assertRaises(ValueError):
+            ingest(self.db, self.root, iter([(1, "a"), (2, "a"), (3, "bad"), (1, "duplicate")]), 2)
+        with self.db.snapshot() as snapshot:
+            index = TextIndex(snapshot, self.root)
+            self.assertEqual(index.doc_count, 2)
+            self.assertEqual(list(index.postings("bad")), [])
+        self.assertEqual(ingest(self.db, self.root, ((i, "b") for i in (3, 4, 5)), 2), 3)
+        with self.db.snapshot() as snapshot:
+            self.assertEqual(TextIndex(snapshot, self.root).doc_count, 5)

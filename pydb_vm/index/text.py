@@ -126,3 +126,11 @@ class TextIndex:
         if limit < 0:
             raise ValueError("negative result limit")
         return nsmallest(limit, self._scores(query), key=lambda hit: (-hit[1], hit[0]))
+
+    def add_many(self, documents):
+        """Consume (document ID, text) pairs one document at a time."""
+        count = 0
+        for doc_id, text in documents:
+            self.add(doc_id, text)
+            count += 1
+        return count

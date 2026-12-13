@@ -2158,3 +2158,55 @@ practical estimate (observed Q1): 163122.84 ns/op
 Practical / ideal throughput: 1.8%
 Current / practical throughput: 95.6%
 ```
+
+## 073 · Publish text documents in checkpointed batches
+
+Stream documents into transactions and checkpoint each completed batch. Verify that a failing batch rolls back while earlier batches remain visible. 78 tests passed.
+
+Index three tiny documents in batches of two and one, including WAL sync and both checkpoints. The proxy installs and syncs the two known final files once, omitting index construction, locks, intermediate WAL images and atomic replacement. Sync variance can dominate these tiny batches.
+
+```sh
+python3 -m bench.measure 'Publish text documents in checkpointed batches' 'import tempfile
+from pathlib import Path
+from pydb_vm.database import Database
+from pydb_vm.index.text import TextIndex, META
+folder = tempfile.TemporaryDirectory(dir=".")
+path = Path(folder.name)
+db = Database(path / "docs")
+docs = [(9, "coffee milk"), (5, "tea coffee"), (3, "tea tea")]
+with db.transaction() as tx:
+    idx = TextIndex.create(tx)
+    root = idx.metadata
+db.checkpoint()
+import os
+from shutil import copyfile
+from pydb_vm.index.ingest import ingest
+def clone(name):
+    copy = Database(path / name)
+    copyfile(db.path, copy.path)
+    copyfile(db.log, copy.log)
+    return copy
+probe = clone("probe")
+assert ingest(probe, root, iter(docs), 2) == 3
+frames, anchor = probe.path.read_bytes(), probe.log.read_bytes()
+def install(target):
+    for file, image in [(target.path, frames), (target.log, anchor)]:
+        with file.open("r+b", buffering=0) as dest:
+            dest.write(image)
+            os.fsync(dest)
+    return 3
+test = clone("test")
+assert install(test) == 3 and test.path.read_bytes() == frames and test.log.read_bytes() == anchor
+fresh = clone("fresh")' 'ingest(fresh, root, iter(docs), 2)' 'install(fresh)' -n 1 -g 3
+```
+
+```text
+Publish text documents in checkpointed batches
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 3 groups × 1 × 1 ops per trial
+current: 7724530.00 ns/op (range 7505797.99–8945614.99)
+ideal: 1259491.66 ns/op (range 1204673.33–2962572.34)
+practical estimate (observed Q1): 7634811.67 ns/op
+Practical / ideal throughput: 16.5%
+Current / practical throughput: 98.8%
+```
