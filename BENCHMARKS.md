@@ -2819,3 +2819,24 @@ practical estimate (observed Q1): 1610614.75 ns/op
 Practical / ideal throughput: 0.6%
 Current / practical throughput: 97.4%
 ```
+
+## 098 · Spill large sorts to temporary runs
+
+Estimate row memory while reading a single-pass source. Force 25 runs, verify stable output and check scratch cleanup after both early and normal exit. 104 tests passed.
+
+Order 65 records with 64 KiB text fields in two runs. The proxy sorts the input tuples in RAM and copies each text field through UTF-8, skipping size accounting, JSON framing, file I/O and the final merge. The 4 MiB threshold estimates row sizes, not total process memory.
+
+```sh
+python3 -m bench.measure 'Spill large sorts to temporary runs' 'from pydb_vm.vm import sort; from operator import itemgetter; key=itemgetter(0); rows=[(i%4,i,"z"*65536) for i in range(65)]' 'list(sort._external(iter(rows),key,False,"."))' '[(k,i,s.encode().decode()) for k,i,s in sorted(rows,key=key)]' -n 1 -g 1
+```
+
+```text
+Spill large sorts to temporary runs
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1 × 1 ops per trial
+current: 32523730.01 ns/op (range 32193664.99–33127906.00)
+ideal: 802656.98 ns/op (range 698194.00–1550983.00)
+practical estimate (observed Q1): 32374609.00 ns/op
+Practical / ideal throughput: 2.5%
+Current / practical throughput: 99.5%
+```

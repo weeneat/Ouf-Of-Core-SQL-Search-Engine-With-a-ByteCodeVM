@@ -2,6 +2,9 @@
 from contextlib import ExitStack
 from heapq import merge
 import json
+from pathlib import Path
+from sys import getsizeof
+from tempfile import TemporaryDirectory
 
 
 def _write(path, rows):
@@ -37,3 +40,33 @@ def _passes(root, count, key, descending):
             output.rename(root / str(start // FAN_IN))
         count = (count + FAN_IN - 1) // FAN_IN
     yield from _merge([root / str(i) for i in range(count)], key, descending)
+
+
+RUN_BYTES = 4 << 20
+
+
+def _external(rows, key, descending, directory):
+    """Spill after about four MiB of Python row data, plus at most one row."""
+    with ExitStack() as files:
+        batch = []
+        count = used = 0
+        for row in rows:
+            batch.append(row)
+            used += getsizeof(row) + sum(map(getsizeof, row))
+            if used >= RUN_BYTES:
+                if count == 0:
+                    root = Path(files.enter_context(TemporaryDirectory(dir=directory)))
+                batch.sort(key=key, reverse=descending)
+                _write(root / str(count), batch)
+                count += 1
+                batch.clear()
+                used = 0
+        batch.sort(key=key, reverse=descending)
+        if not count:
+            yield from batch
+            return
+        if batch:
+            _write(root / str(count), batch)
+            count += 1
+            batch.clear()
+        yield from _passes(root, count, key, descending)

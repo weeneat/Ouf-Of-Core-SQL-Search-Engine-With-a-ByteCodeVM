@@ -30,3 +30,17 @@ class SortTests(unittest.TestCase):
             result = sort._passes(self.root, count, self.key, descending)
             self.assertEqual(list(result), sorted(rows, key=self.key, reverse=descending))
             self.assertLessEqual(len(list(self.root.iterdir())), sort.FAN_IN)
+
+    def test_spill_and_close(self):
+        from unittest.mock import patch
+
+        rows = [(i % 4, i) for i in range(25)]
+        with patch.object(sort, "RUN_BYTES", 1):
+            result = sort._external(iter(rows), self.key, False, self.root)
+            self.assertEqual(next(result), (0, 0))
+            self.assertTrue(list(self.root.iterdir()))
+            result.close()
+            self.assertEqual(list(self.root.iterdir()), [])
+            complete = sort._external(iter(rows), self.key, False, self.root)
+            self.assertEqual(list(complete), sorted(rows, key=self.key))
+            self.assertEqual(list(self.root.iterdir()), [])
