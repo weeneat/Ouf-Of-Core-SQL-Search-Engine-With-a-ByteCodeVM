@@ -8,6 +8,12 @@ _KEYWORDS = set("create table insert into values explain select from join on whe
                 "between match order by asc desc limit or not null as".split())
 
 
+@dataclass(frozen=True)
+class Create:
+    table: str
+    columns: tuple[tuple[str, str], ...]
+
+
 class _Parser:
     def __init__(self, sql):
         self.tokens = iter(lex(sql))
@@ -41,3 +47,31 @@ class _Parser:
         while self.accept(","):
             result.append(item())
         return tuple(result)
+
+    def definition(self):
+        name = self.name()
+        kind = self.take()
+        kind = {"integer": "int", "real": "float"}.get(kind, kind)
+        if kind not in ("int", "float", "text"):
+            raise ValueError(f"unsupported column type {kind!r}")
+        return name, kind
+
+    def create(self):
+        self.expect("table")
+        table = self.name()
+        self.expect("(")
+        columns = self.listed(self.definition)
+        self.expect(")")
+        if len(dict(columns)) != len(columns):
+            raise ValueError("duplicate column")
+        return Create(table, columns)
+
+
+def parse(sql: str):
+    parser = _Parser(sql)
+    parser.expect("create")
+    statement = parser.create()
+    parser.accept(";")
+    if parser.word is not None:
+        raise ValueError(f"unexpected SQL token {parser.word!r}")
+    return statement

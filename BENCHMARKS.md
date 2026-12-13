@@ -2297,3 +2297,24 @@ practical estimate (observed Q1): 5582.37 ns/op
 Practical / ideal throughput: 68.7%
 Current / practical throughput: 99.2%
 ```
+
+## 077 · Parse CREATE TABLE schemas
+
+Build an immutable schema from a single CREATE TABLE statement. Normalize numeric type aliases and reject duplicate columns, invalid types and trailing commands. 82 tests passed.
+
+Lexing the same warm SQL string skips grammar checks, literal conversion and abstract syntax tree construction.
+
+```sh
+python3 -m bench.measure 'Parse CREATE TABLE schemas' 'from pydb_vm.sql.lexer import lex, _TOKEN; sql = '"'"'CREATE TABLE Logs (ts integer, ms REAL, msg text);'"'"'; from pydb_vm.sql.parser import parse' 'parse(sql)' 'lex(sql)' -n 1000 -g 1
+```
+
+```text
+Parse CREATE TABLE schemas
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 17711.07 ns/op (range 16527.51–18935.46)
+ideal: 12278.18 ns/op (range 11837.75–12515.02)
+practical estimate (observed Q1): 16807.24 ns/op
+Practical / ideal throughput: 73.1%
+Current / practical throughput: 94.9%
+```

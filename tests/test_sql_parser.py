@@ -17,3 +17,10 @@ class SqlTests(unittest.TestCase):
         self.assertEqual(stream.listed(stream.name), ("a", "b", "c"))
         with self.assertRaises(ValueError):
             p._Parser("from").name()
+
+    def test_create(self):
+        self.assertEqual(p.parse("CREATE TABLE Logs (TS integer, ms REAL, msg text);"),
+                         p.Create("logs", (("ts", "int"), ("ms", "float"), ("msg", "text"))))
+        for bad in ("", "t()", "t(x bool)", "t(X int, x text)", "t(a int); drop table t"):
+            with self.assertRaises(ValueError):
+                p.parse("create table " + bad)
