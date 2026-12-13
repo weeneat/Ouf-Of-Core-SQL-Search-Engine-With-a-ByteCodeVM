@@ -78,3 +78,21 @@ class TextIndex:
             self.doc_count += 1
             self.total_length += length
             self._save_totals()
+
+    def _postings(self, term_id):
+        low = (term_id << 32) - (1 << 63)
+        for key, value in self.postings_tree.scan(low, low + 0xffffffff):
+            doc_id = ((key - low) << 32) | (value >> 32)
+            frequency = value & 0xffffffff
+            if not frequency:
+                raise ValueError("invalid zero-frequency posting")
+            yield doc_id, frequency
+
+    def postings(self, term):
+        """Yield (document ID, term frequency) in increasing document ID order."""
+        parts = list(tokens(term))
+        if len(parts) != 1:
+            raise ValueError("postings requires one word")
+        term_id = self._resolve(parts[0])
+        if term_id is not None:
+            yield from self._postings(term_id)

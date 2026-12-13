@@ -2069,3 +2069,45 @@ practical estimate (observed Q1): 259717.33 ns/op
 Practical / ideal throughput: 26.1%
 Current / practical throughput: 93.2%
 ```
+
+## 071 · Stream postings in document ID order
+
+Decode postings for document IDs below and above the signed 64-bit maximum. Check repeated words, missing terms and rejection of multiword inputs. 76 tests passed.
+
+Fetch two postings from three checkpointed documents with warm frames. The proxy decodes the low halves of two known in-memory entries and omits tokenization, term resolution, tree reads and high document-ID bits, which are zero here.
+
+```sh
+python3 -m bench.measure 'Stream postings in document ID order' 'import tempfile
+from pathlib import Path
+from pydb_vm.database import Database
+from pydb_vm.index.text import TextIndex, META
+folder = tempfile.TemporaryDirectory(dir=".")
+path = Path(folder.name)
+db = Database(path / "docs")
+docs = [(9, "coffee milk"), (5, "tea coffee"), (3, "tea tea")]
+with db.transaction() as tx:
+    idx = TextIndex.create(tx)
+    root = idx.metadata
+    for pair in docs:
+        idx.add(*pair)
+db.checkpoint()
+from pydb_vm.io_layer.snapshot import Snapshot
+data = db.path.open("rb")
+wal = db.log.open("rb")
+offsets = tempfile.TemporaryFile(dir=folder.name)
+snap = Snapshot(data.fileno(), wal.fileno(), offsets.fileno(), db.log.stat().st_size, db.pool)
+idx = TextIndex(snap, root)
+entries = [(3 << 32) | 2, (5 << 32) | 1]
+assert list(idx.postings("Tea")) == [(v >> 32, v & 0xffffffff) for v in entries]' 'list(idx.postings("Tea"))' '[(v >> 32, v & 0xffffffff) for v in entries]' -n 128 -g 1
+```
+
+```text
+Stream postings in document ID order
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 128 × 1 ops per trial
+current: 58952.02 ns/op (range 43861.81–61952.84)
+ideal: 665.81 ns/op (range 383.29–747.05)
+practical estimate (observed Q1): 58419.65 ns/op
+Practical / ideal throughput: 1.1%
+Current / practical throughput: 99.1%
+```

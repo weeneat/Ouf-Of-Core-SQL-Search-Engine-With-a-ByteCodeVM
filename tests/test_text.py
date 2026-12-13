@@ -56,3 +56,16 @@ class DiskTextTests(unittest.TestCase):
             index = TextIndex(snapshot, self.root)
             self.assertEqual((index.doc_count, index.total_length, index.term_count), (2, 3, 2))
             self.assertEqual(list(index.lengths.lookup((1 << 63) - 1)), [3])
+
+    def test_postings_preserve_document_ids_and_term_frequency(self):
+        with self.db.transaction() as tx:
+            index = TextIndex(tx, self.root)
+            index.add(1 << 63, "tea")
+            index.add(7, "tea TEA")
+            index.add(2, "coffee")
+        with self.db.snapshot() as view:
+            index = TextIndex(view, self.root)
+            self.assertEqual(list(index.postings("Tea")), [(7, 2), (1 << 63, 1)])
+            self.assertEqual(list(index.postings("milk")), [])
+            with self.assertRaises(ValueError):
+                list(index.postings("tea and coffee"))
