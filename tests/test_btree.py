@@ -91,3 +91,17 @@ class TreeTests(unittest.TestCase):
             else:
                 self.assertEqual(parent.items, [(0, 0, left), (3, 0, right)])
                 self.assertEqual(t._read(right).items, [(3, 0), (4, 0)])
+
+    def test_delete_rebalances_all_levels_and_collapses_root(self):
+        t = self.tree
+        remaining = {(i % 7 - 3, i) for i in range(79)}
+        for pair in sorted(remaining):
+            t.insert(*pair)
+        for pair in sorted(remaining, key=lambda p: (p[1] % 5, p[0], -p[1])):
+            self.assertTrue(t.delete(*pair))
+            self.assertFalse(t.delete(*pair))
+            remaining.remove(pair)
+            self.assertEqual(list(t.scan(-3, 3)), sorted(remaining))
+        opened = BPlusTree(self.pages, t.metadata)
+        self.assertEqual(opened._read(opened.root), Node(LEAF, []))
+        self.assertTrue(opened.insert(-1, 9))

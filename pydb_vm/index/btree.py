@@ -169,3 +169,29 @@ class BPlusTree:
             self._release(right_id)
         self._save(left_id, left)
         parent.items[first] = (*left.items[0][:2], left_id)
+
+    def delete(self, key, record_id):
+        """Remove one exact key/RID pair, merging or redistributing short nodes."""
+        pair = key, record_id
+        path, page_id, node = self._locate(pair)
+        pos = bisect_left(node.items, pair)
+        if pos == len(node.items) or node.items[pos] != pair:
+            return False
+        del node.items[pos]
+        while path:
+            parent_id, parent, pos = path.pop()
+            if len(node.items) < (self.capacity + 1) // 2:
+                self._rebalance(parent, pos, node)
+            else:
+                self._save(page_id, node)
+                route = (*node.items[0][:2], page_id)
+                if route == parent.items[pos]:
+                    return True
+                parent.items[pos] = route
+            page_id, node = parent_id, parent
+        if node.kind == BRANCH and len(node.items) == 1:
+            self.root = node.items[0][2]
+            self._release(page_id)
+        else:
+            self._save(page_id, node)
+        return True

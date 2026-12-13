@@ -59,10 +59,11 @@
 | 062 · Propagate B+ tree splits to the root | Insert 50 pairs in reverse record order at fanout three, reject a duplicate pair and compare reopened lookups and scans with a sorted reference. 66 tests passed. | [Run 062](BENCHMARKS.md#062--propagate-b-tree-splits-to-the-root) |
 | 063 · Reuse released B+ tree pages | Store freed node IDs in a persistent chain and verify last-in, first-out reuse after reopen. 67 tests passed. | [Run 063](BENCHMARKS.md#063--reuse-released-b-tree-pages) |
 | 064 · Merge and redistribute short B+ tree nodes | Check both a merge into one leaf and redistribution across two leaves, including the parent separator. 68 tests passed. | [Run 064](BENCHMARKS.md#064--merge-and-redistribute-short-b-tree-nodes) |
+| 065 · Delete B+ tree entries and collapse roots | Remove exact key and record ID pairs, propagate occupancy repairs and reopen a fully emptied tree for reuse. 69 tests passed. | [Run 065](BENCHMARKS.md#065--delete-b-tree-entries-and-collapse-roots) |
 
 ## Current résumé bullets
 
-- Built a 4 KiB page-backed B+ tree with duplicate-key lookup, linked range scans and multilevel splits. Checked reopened results against a sorted 50-pair reference at fanout three.
+- Built a disk B+ tree with duplicate-key lookup, multilevel splits, sibling redistribution, merges and page reuse. Verified deletion through root collapse and successful reinsertion after reopen.
 - Implemented heap compaction and overflow-page recycling. Verified snapshot isolation across deletion and reuse of the same page IDs.
 - Stored variable-length records in a versioned heap with a free-space directory and linked overflow pages. Verified exact binary round trips across reopen.
 - Implemented disk-backed snapshots and a single-writer transaction manager with Linux file locks, private staged pages and a checksummed WAL. Verified that a reader retains its snapshot across a writer commit.
@@ -82,6 +83,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Delete exact pairs and collapse redundant roots.
+**Next commit.** Compare randomized updates and range scans with a reference set.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.
