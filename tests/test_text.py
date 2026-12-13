@@ -44,3 +44,15 @@ class DiskTextTests(unittest.TestCase):
                 index = TextIndex(view, self.root)
                 self.assertEqual(index._resolve("β" * 3000), 1)
                 self.assertIsNone(index._resolve("missing"))
+
+    def test_persistent_lengths_include_empty_documents(self):
+        with self.db.transaction() as tx:
+            index = TextIndex(tx, self.root)
+            index.add(0, "")
+            index.add((1 << 64) - 1, "tea Tea coffee")
+            with self.assertRaises(ValueError):
+                index.add(0, "duplicate")
+        with self.db.snapshot() as snapshot:
+            index = TextIndex(snapshot, self.root)
+            self.assertEqual((index.doc_count, index.total_length, index.term_count), (2, 3, 2))
+            self.assertEqual(list(index.lengths.lookup((1 << 63) - 1)), [3])

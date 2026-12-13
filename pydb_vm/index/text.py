@@ -1,10 +1,12 @@
 """Disk-backed inverted index with exact UTF-8 term identity."""
+from collections import Counter
 from hashlib import blake2b
 from struct import Struct
 
 from pydb_vm.io_layer.page import PAGE_SIZE
 from pydb_vm.io_layer.table import Heap
 from .btree import BPlusTree
+from .bm25 import tokens
 
 META = Struct("<IQ4sIIIIQQQ")
 
@@ -54,3 +56,25 @@ class TextIndex:
     def _save_totals(self):
         _store(self.view, self.metadata, self.lsn, self.roots,
                (self.doc_count, self.total_length, self.term_count))
+
+    def add(self, doc_id, text):
+        """Index one Unicode document using its unique unsigned 64-bit ID."""
+        if not isinstance(doc_id, int) or not 0 <= doc_id < 1 << 64:
+            raise ValueError("document ID must be an unsigned 64-bit integer")
+        doc_key = doc_id - (1 << 63)
+        if next(self.lengths.lookup(doc_key), None) is not None:
+            raise ValueError("document ID already indexed")
+        frequencies = Counter(tokens(text))
+        if any(freq >= 1 << 32 for freq in frequencies.values()):
+            raise ValueError("term frequency exceeds the postings format")
+        length = sum(frequencies.values())
+        with self.view.mutation():
+            self.lengths.insert(doc_key, length)
+            for word, freq in frequencies.items():
+                term_id = self._resolve(word, create=True)
+                key = ((term_id << 32) | (doc_id >> 32)) - (1 << 63)
+                value = ((doc_id & 0xffffffff) << 32) | freq
+                self.postings_tree.insert(key, value)
+            self.doc_count += 1
+            self.total_length += length
+            self._save_totals()

@@ -2013,3 +2013,59 @@ practical estimate (observed Q1): 21132.46 ns/op
 Practical / ideal throughput: 1.6%
 Current / practical throughput: 92.4%
 ```
+
+## 070 · Index document lengths and term frequencies
+
+Pack a 32-bit term ID, a 64-bit document ID and a 32-bit count into a tree pair. Verify empty input, duplicate ID rejection and the largest unsigned ID. 75 tests passed.
+
+Stage one two-token document in an empty index, excluding commit and WAL sync. Both paths use fresh temporary staging files over a warm snapshot. The proxy installs precomputed page images, skipping tokenization, dictionary lookup, tree traversal and encoding.
+
+```sh
+python3 -m bench.measure 'Index document lengths and term frequencies' 'import tempfile
+from pathlib import Path
+from pydb_vm.database import Database
+from pydb_vm.index.text import TextIndex, META
+folder = tempfile.TemporaryDirectory(dir=".")
+path = Path(folder.name)
+db = Database(path / "docs")
+docs = [(9, "coffee milk"), (5, "tea coffee"), (3, "tea tea")]
+with db.transaction() as tx:
+    idx = TextIndex.create(tx)
+    root = idx.metadata
+db.checkpoint()
+from pydb_vm.io_layer.snapshot import Snapshot
+data = db.path.open("rb")
+wal = db.log.open("rb")
+offsets = tempfile.TemporaryFile(dir=folder.name)
+snap = Snapshot(data.fileno(), wal.fileno(), offsets.fileno(), db.log.stat().st_size, db.pool)
+idx = TextIndex(snap, root)
+from pydb_vm.io_layer.snapshot import Transaction
+def transaction():
+    stage = tempfile.TemporaryFile(dir=folder.name)
+    refs = tempfile.TemporaryFile(dir=folder.name)
+    return stage, refs, Transaction(snap, stage.fileno(), refs.fileno())
+s1, r1, probe = transaction()
+TextIndex(probe, root).add(7, "tea Tea")
+images = list(probe.images())
+def install(tx):
+    while tx.page_count < probe.page_count:
+        tx.allocate()
+    for page, frame in images:
+        tx.write(page, frame)
+s2, r2, test = transaction()
+install(test)
+assert sorted(test.images()) == sorted(images)
+s3, r3, tx = transaction()
+writer = TextIndex(tx, root)' 'writer.add(7, "tea Tea")' 'install(tx)' -n 1 -g 6
+```
+
+```text
+Index document lengths and term frequencies
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 6 groups × 1 × 1 ops per trial
+current: 278782.01 ns/op (range 247167.00–409712.68)
+ideal: 67872.16 ns/op (range 53776.84–103554.83)
+practical estimate (observed Q1): 259717.33 ns/op
+Practical / ideal throughput: 26.1%
+Current / practical throughput: 93.2%
+```
