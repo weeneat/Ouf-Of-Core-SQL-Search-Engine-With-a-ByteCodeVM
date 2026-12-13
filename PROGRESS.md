@@ -24,7 +24,7 @@
 | 027 · Read complete log frames by offset | Retry short positional reads and recognize an incomplete final frame. 32 tests passed. | [Run 027](BENCHMARKS.md#027--read-complete-log-frames-by-offset) |
 | 028 · Identify committed WAL boundaries | Verify increasing LSNs and page counts. Hide the final incomplete group. 33 tests passed. | [Run 028](BENCHMARKS.md#028--identify-committed-wal-boundaries) |
 | 029 · Reopen writers at the last commit | Discard an incomplete tail before reuse. Retain the last complete commit LSN. 35 tests passed. | [Run 029](BENCHMARKS.md#029--reopen-writers-at-the-last-commit) |
-| 030 · Sync page images before acknowledging commit | Stamp each page with its LSN and require a successful WAL fsync. Simulate short writes and failed sync. 36 tests passed. | [Run 030](BENCHMARKS.md#030--sync-page-images-before-acknowledging-commit) |
+| 030 · Sync page images before acknowledging commit | Stamp copies with consecutive LSNs, check one successful log sync and require reopen after a page ID mismatch. Short writes were tested in 029 and a failed database sync in 032. 36 tests passed. | [Run 030](BENCHMARKS.md#030--sync-page-images-before-acknowledging-commit) |
 | 031 · Replay verified page images | Reject mismatched IDs or LSNs and replay only fully validated groups. Repeating replay leaves the same data. 37 tests passed. | [Run 031](BENCHMARKS.md#031--replay-verified-page-images) |
 | 032 · Checkpoint durable pages before WAL replacement | Sync the database, atomically install the synced LSN anchor and sync its directory. 38 tests passed. | [Run 032](BENCHMARKS.md#032--checkpoint-durable-pages-before-wal-replacement) |
 | 033 · Persist the WAL name when opening a writer | Open the log and sync its directory before yielding the writer. 39 tests passed. | [Run 033](BENCHMARKS.md#033--persist-the-wal-name-when-opening-a-writer) |
@@ -43,7 +43,7 @@
 | 046 · Check visibility against row lifetimes | Read inline data only for visible birth and death versions. 50 tests passed. | [Run 046](BENCHMARKS.md#046--check-visibility-against-row-lifetimes) |
 | 047 · Validate heap directory links | Reject malformed directory headers and invalid forward links. 51 tests passed. | [Run 047](BENCHMARKS.md#047--validate-heap-directory-links) |
 | 048 · Create persistent heap directories | Reopen an empty heap by its root page and iterate the directory chain. 52 tests passed. | [Run 048](BENCHMARKS.md#048--create-persistent-heap-directories) |
-| 049 · Track available space by heap page | Use free-byte counts to fill a page exactly before allocating a successor. 53 tests passed. | [Run 049](BENCHMARKS.md#049--track-available-space-by-heap-page) |
+| 049 · Track available space by heap page | Use free-byte counts to allocate a second page, then fit a smaller record exactly into the gap on the first page. 53 tests passed. | [Run 049](BENCHMARKS.md#049--track-available-space-by-heap-page) |
 | 050 · Append and scan versioned rows | Read inline rows after reopening and verify rollback isolation. 54 tests passed. | [Run 050](BENCHMARKS.md#050--append-and-scan-versioned-rows) |
 | 051 · Round trip long rows across overflow pages | Chain the bytes of a long row and recover the exact original binary payload. 55 tests passed. | [Run 051](BENCHMARKS.md#051--round-trip-long-rows-across-overflow-pages) |
 | 052 · Recycle overflow pages with a free list | Return a released page to the same heap and verify subsequent allocation reuses it. 56 tests passed. | [Run 052](BENCHMARKS.md#052--recycle-overflow-pages-with-a-free-list) |
@@ -114,6 +114,7 @@
 | 117 · Compare indexed ingestion with a synced flat file | Generate, sync and verify identical bodies with and without database indexes. Check that both methods process a short final batch. 123 tests passed. | [Run 117](BENCHMARKS.md#117--compare-indexed-ingestion-with-a-synced-flat-file) |
 | 118 · Report recovery outcomes and reject wrong payloads under optimization | Keep payload comparisons enabled under python -O. Inject an incorrect recovered value and verify that the harness fails. Print the three outcome counts separately. 124 tests passed. | [Run 118](BENCHMARKS.md#118--report-recovery-outcomes-and-reject-wrong-payloads-under-optimization) |
 | 119 · Publish architecture and full-scale acceptance evidence | Verify the documented ranked query and EXPLAIN after checkpointing. Record the Linux memory profile, matched timings and crash outcomes in the acceptance report. 125 tests passed. | [Run 119](BENCHMARKS.md#119--publish-architecture-and-full-scale-acceptance-evidence) |
+| 120 · Document the implementation in Git order | [Read the complete guide](IMPLEMENTATION.md). Verified 119 linked revisions, the worked row and two query plans. All 125 tests passed. The documentation and small warm query do not change the large-workload résumé claims. | [Run 120](BENCHMARKS.md#120--document-the-implementation-in-git-order) |
 
 ## Current résumé bullets
 
@@ -149,6 +150,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** No required implementation milestones remain. Recheck acceptance after changes to storage or query execution.
+**Next step.** All required milestones are complete. The [proposed experiments](IMPLEMENTATION.md#what-to-build-next) start with database and WAL identity. Recheck acceptance after changes to storage or query execution.
 
-**Continuation checkpoint.** All six design stages have acceptance evidence. Run the unit suite, `./bench.sh` and the optional full ingestion comparison from the README to reproduce these checks. The first small-commit benchmark was 010. Subsequent numbered entries link to the [per-commit ledger](BENCHMARKS.md).
+**Continuation checkpoint.** The implementation guide covers all 119 revisions through `d154c22` and its own publication in 120. All six design stages have acceptance evidence. Run the unit suite, `./bench.sh` and the optional full ingestion comparison from the README to reproduce these checks. The first small-commit benchmark was 010. Subsequent numbered entries link to the [per-commit ledger](BENCHMARKS.md).

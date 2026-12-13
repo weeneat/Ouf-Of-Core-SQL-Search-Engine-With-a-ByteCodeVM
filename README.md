@@ -9,6 +9,8 @@ Query a local database with a small SQL compiler and register virtual machine. I
 
 Medians from three queries per plan on an Intel Core i7-10750H with CPython 3.14.4 and NVMe storage. Every query started with an empty engine cache. Linux could cache file pages. These synthetic logs have unusually large rows and repeated text. The speedups depend heavily on selectivity, row size and the cost of retokenizing the corpus. [Recorded trials and plans](BENCHMARKS.md#acceptance-results)
 
+[Read the implementation guide](IMPLEMENTATION.md) to follow one row from its page bytes to its BM25 score, explore the commit history and review design tradeoffs and open problems.
+
 ## Try it on a fresh database
 
 Run these commands from the repository root. The CLI accepts one statement per input line or a single quoted argument. Each result is a JSON array.

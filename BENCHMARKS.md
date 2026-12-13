@@ -586,7 +586,7 @@ Current / practical throughput: 75.4%
 
 ## 030 · Sync page images before acknowledging commit
 
-Stamp each page with its LSN and require a successful WAL fsync. Simulate short writes and failed sync. 36 tests passed.
+Stamp copies with consecutive LSNs, check one successful log sync and require reopen after a page ID mismatch. Short writes were tested in 029 and a failed database sync in 032. 36 tests passed.
 
 Append and fsync one 4,136-byte transaction on an empty file. The proxy issues one write of precomputed bytes and fsync, skipping validation, stamping, framing and retries. Sync latency depends on storage and background traffic.
 
@@ -1195,7 +1195,7 @@ Current / practical throughput: 99.1%
 
 ## 049 · Track available space by heap page
 
-Use free-byte counts to fill a page exactly before allocating a successor. 53 tests passed.
+Use free-byte counts to allocate a second page, then fit a smaller record exactly into the gap on the first page. 53 tests passed.
 
 Find space for 64 bytes plus slot. Proxy decodes a known entry on cached directory bytes.
 
@@ -3617,4 +3617,44 @@ ideal: 16757.18 ns/op (range 15528.20–27301.65)
 practical estimate (observed Q1): 578713.62 ns/op
 Practical / ideal throughput: 2.9%
 Current / practical throughput: 98.0%
+```
+
+## 120 · Document the implementation in Git order
+
+[The implementation guide](IMPLEMENTATION.md) links the preceding 119 revisions. Its CLI example returned timestamps 140 and 205. The check also verified the stored slot, typed bytes, record ID, term frequencies, both EXPLAIN programs and the post-checkpoint file sizes. All 125 tests passed. This documentation change corrects the test descriptions in 030 and 049. Their measurements are unchanged.
+
+Time the filtered top-one search from the guide on three checkpointed log records in a temporary directory on ext4/NVMe. Each call reopens a snapshot on the same handle with warm engine and Linux caches. The current path parses, plans, scores both candidates, filters, orders and projects. The ideal proxy opens a snapshot and the same table, then fetches the already known winning ID and score. It skips SQL compilation, discovery, scoring and filtering. A setup assertion verifies identical output. No write, checkpoint or CLI startup is timed.
+
+The practical estimate uses the third-fastest of nine full trial means. It describes favorable observed performance on this implementation. The current median reaches 96.2% of practical throughput and 39.2% of proxy throughput. The practical estimate reaches 40.8% of the proxy. The direct fetch skips necessary work, so this gap does not measure a realizable speedup. This fixture checks the explanatory example separately from the 512 MiB acceptance workload.
+
+```sh
+python3 -m bench.measure 'Document the implementation in Git order' 'import tempfile
+from pydb_vm.database import Database
+from pydb_vm.sql.engine import execute
+from pydb_vm.sql.storage import Table
+directory=tempfile.TemporaryDirectory(dir=".")
+db=Database(directory.name+"/logs.db")
+list(execute(db,"CREATE TABLE logs (ts INT, cost FLOAT, body TEXT)"))
+for values in ("101,0.1,'"'"'mirror online'"'"'","140,2.3,'"'"'mirror outage outage'"'"'","205,1.2,'"'"'outage resolved'"'"'"):
+    list(execute(db,"INSERT INTO logs VALUES ("+values+")"))
+db.checkpoint()
+sql="SELECT ts, score FROM logs WHERE MATCH(body,'"'"'outage'"'"') AND ts > 150 ORDER BY score DESC LIMIT 1"
+with db.snapshot() as view:
+    t=Table.open(view,"logs")
+    hit,score=t.rank("body","outage",2)[1]
+def direct():
+    with db.snapshot() as snapshot:
+        return [(Table.open(snapshot,"logs").get(hit)[0],score)]
+assert list(execute(db,sql))==direct() and direct()[0][0]==205' 'list(execute(db,sql))' 'direct()' -n 100 -g 1
+```
+
+```text
+Document the implementation in Git order
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 100 × 1 ops per trial
+current: 455896.51 ns/op (range 424694.73–570549.85)
+ideal: 178806.53 ns/op (range 159550.51–258569.36)
+practical estimate (observed Q1): 438633.38 ns/op
+Practical / ideal throughput: 40.8%
+Current / practical throughput: 96.2%
 ```
