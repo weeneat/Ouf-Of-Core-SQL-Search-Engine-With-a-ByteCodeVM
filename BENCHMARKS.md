@@ -2339,3 +2339,24 @@ practical estimate (observed Q1): 17566.34 ns/op
 Practical / ideal throughput: 70.9%
 Current / practical throughput: 98.8%
 ```
+
+## 079 · Parse SELECT projections and EXPLAIN
+
+Support wildcard and qualified projections. Preserve the EXPLAIN flag in a frozen query object and reject incomplete statements. 84 tests passed.
+
+Lexing the same warm SQL string skips grammar checks, literal conversion and abstract syntax tree construction.
+
+```sh
+python3 -m bench.measure 'Parse SELECT projections and EXPLAIN' 'from pydb_vm.sql.lexer import lex, _TOKEN; sql = '"'"'EXPLAIN SELECT logs.ts, msg FROM Logs;'"'"'; from pydb_vm.sql.parser import parse' 'parse(sql)' 'lex(sql)' -n 1000 -g 1
+```
+
+```text
+Parse SELECT projections and EXPLAIN
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 11296.23 ns/op (range 11143.74–21385.78)
+ideal: 7202.79 ns/op (range 6947.34–12932.59)
+practical estimate (observed Q1): 11217.16 ns/op
+Practical / ideal throughput: 64.2%
+Current / practical throughput: 99.3%
+```

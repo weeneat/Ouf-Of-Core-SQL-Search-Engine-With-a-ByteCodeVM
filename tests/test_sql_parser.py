@@ -31,3 +31,11 @@ class SqlTests(unittest.TestCase):
         for bad in ("", "x", "1e999", "3,", "1 + 2", "NULL"):
             with self.assertRaises(ValueError):
                 p.parse(f"INSERT INTO logs VALUES ({bad})")
+
+    def test_select(self):
+        self.assertEqual(p.parse("EXPLAIN SELECT logs.ts, msg FROM Logs;"),
+                         p.Select("logs", ("logs.ts", "msg"), explain=True))
+        self.assertEqual(p.parse("select * from t"), p.Select("t", ("*",)))
+        for bad in ("", "EXPLAIN", "SELECT FROM t", "select x, * from t"):
+            with self.assertRaises(ValueError):
+                p.parse(bad)

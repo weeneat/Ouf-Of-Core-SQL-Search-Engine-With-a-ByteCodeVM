@@ -21,6 +21,25 @@ class Insert:
     values: tuple[int | float | str, ...]
 
 
+@dataclass(frozen=True)
+class Predicate:
+    column: str
+    op: str
+    value: int | float | str
+    high: int | float | str | None = None
+
+
+@dataclass(frozen=True)
+class Select:
+    table: str
+    columns: tuple[str, ...]
+    predicates: tuple[Predicate, ...] = ()
+    join: tuple[str, str, str] | None = None
+    order: tuple[str, bool] | None = None
+    limit: int | None = None
+    explain: bool = False
+
+
 class _Parser:
     def __init__(self, sql):
         self.tokens = iter(lex(sql))
@@ -54,6 +73,19 @@ class _Parser:
         while self.accept(","):
             result.append(item())
         return tuple(result)
+
+    def column(self):
+        name = self.name()
+        if self.accept("."):
+            return name + "." + self.name()
+        return name
+
+    def select(self):
+        explain = self.accept("explain")
+        self.expect("select")
+        columns = ("*",) if self.accept("*") else self.listed(self.column)
+        self.expect("from")
+        return Select(self.name(), columns, explain=explain)
 
     def literal(self):
         word = self.take()
@@ -94,13 +126,14 @@ class _Parser:
         return Create(table, columns)
 
 
-def parse(sql: str):
+def parse(sql: str) -> Create | Insert | Select:
     parser = _Parser(sql)
     if parser.accept("create"):
         statement = parser.create()
-    else:
-        parser.expect("insert")
+    elif parser.accept("insert"):
         statement = parser.insert()
+    else:
+        statement = parser.select()
     parser.accept(";")
     if parser.word is not None:
         raise ValueError(f"unexpected SQL token {parser.word!r}")
