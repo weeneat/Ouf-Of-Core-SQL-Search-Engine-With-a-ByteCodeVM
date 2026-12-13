@@ -1,8 +1,10 @@
 import unittest
+
+from functools import partial
+from tempfile import TemporaryFile
 from types import SimpleNamespace
-
+from pydb_vm.io_layer.pager import allocate_page, read_page, write_page
 from pydb_vm.index.btree import BPlusTree, META
-
 from pydb_vm.index.node import BRANCH, LEAF, MAX_FANOUT, Node
 
 
@@ -21,3 +23,17 @@ class NodeTests(unittest.TestCase):
         pages[1] = Node(LEAF, []).encode(3)
         with self.assertRaises(ValueError):
             tree._read(1)
+
+
+class TreeTests(unittest.TestCase):
+    def setUp(self):
+        file = TemporaryFile()
+        self.addCleanup(file.close)
+        fd = file.fileno()
+        self.pages = SimpleNamespace(allocate=partial(allocate_page, fd),
+                                     read=partial(read_page, fd), write=partial(write_page, fd))
+        self.tree = BPlusTree.create(self.pages, 3)
+
+    def test_reopen_by_metadata_id(self):
+        tree = BPlusTree(self.pages, self.tree.metadata)
+        self.assertEqual((tree.capacity, tree._read(tree.root)), (3, Node(LEAF, [])))
