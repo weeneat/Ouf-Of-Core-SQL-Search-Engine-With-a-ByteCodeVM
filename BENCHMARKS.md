@@ -3260,3 +3260,36 @@ practical estimate (observed Q1): 488142.85 ns/op
 Practical / ideal throughput: 8.5%
 Current / practical throughput: 98.0%
 ```
+
+## 112 · Package corpus and recovery checks in one command
+
+Add an executable driver for the 512 MiB corpus, repeated query comparisons and 10,000-attempt fault test. Check the median speedup calculation separately. 118 tests passed.
+
+Measure the indexed query component on 34 checkpointed 256-byte rows. Both paths open a fresh snapshot and pool. The proxy looks up the two known result IDs, skipping compilation, the index and ordering. Full-scale results require a separate run of ./bench.sh.
+
+```sh
+python3 -m bench.measure 'Package corpus and recovery checks in one command' 'from tempfile import TemporaryDirectory
+from pydb_vm.database import Database
+from bench.corpus import populate
+from bench.acceptance import RANGE, RANK, query
+folder=TemporaryDirectory(dir=".")
+db=Database(folder.name+"/db")
+populate(db,34,256,17)
+path=db.path
+from bench.acceptance import fetch
+from pydb_vm.sql.storage import Table
+with db.snapshot() as view:
+    t=Table.open(view,"logs")
+    ids=[rid for rid,_ in t.range("ts",27,28)]' 'query(path,RANGE,True)' 'fetch(path,ids)' -n 25 -g 1
+```
+
+```text
+Package corpus and recovery checks in one command
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 25 × 1 ops per trial
+current: 410041.36 ns/op (range 363318.12–447690.44)
+ideal: 251499.08 ns/op (range 217666.84–264871.96)
+practical estimate (observed Q1): 383348.48 ns/op
+Practical / ideal throughput: 65.6%
+Current / practical throughput: 93.5%
+```

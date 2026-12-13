@@ -59,3 +59,9 @@ class CorpusTests(unittest.TestCase):
             db = Database(folder + "/db")
             populate(db, 5, 256, 5)
             self.assertEqual(len(compare(db.path, RANK, [0], 2)["fetch_ms"]), 2)
+
+    def test_speedup_uses_trial_medians(self):
+        from bench.acceptance import speedup
+
+        stats = {"scan": [[2], [10], [12]], "index": [[5], [2], [1]]}
+        self.assertEqual(speedup(stats), 5)

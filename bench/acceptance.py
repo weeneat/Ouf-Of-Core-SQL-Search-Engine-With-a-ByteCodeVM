@@ -62,3 +62,37 @@ def compare(path, sql, expected, repeats=3):
             result[key].append((perf_counter() - start) * 1000)
     result["plans"] = [plan(path, sql, indexed) for indexed in (False, True)]
     return result
+
+
+def main():
+    import json
+    from tempfile import TemporaryDirectory
+    from bench.corpus import populate, _memory
+
+    with TemporaryDirectory(dir=".") as folder:
+        db = Database(folder + "/logs")
+        stats = populate(db)
+        path = db.path
+        del db
+        print(json.dumps({"ingestion": stats}), flush=True)
+        if (stats["body_bytes"] < 500_000_000 or stats["peak_frames"] != 8192
+                or not stats["evictions"] or stats["database_bytes"] < stats["body_bytes"]):
+            raise RuntimeError("corpus or pool acceptance check failed")
+        for name, sql, expected in (("range", RANGE, [27, 28]),
+                                    ("text", RANK, [96, 224, 352, 480, 64, 192, 320, 448, 32, 160])):
+            stats = compare(path, sql, expected)
+            for mode in ("index", "scan"):
+                if any(sample[3] > 8192 for sample in stats[mode]):
+                    raise RuntimeError("frame budget exceeded")
+            stats["speedup"] = speedup(stats)
+            print(json.dumps({name: stats}), flush=True)
+        print(json.dumps({"memory_kib": _memory()}))
+
+
+def speedup(stats):
+    from statistics import median
+    return median(r[0] for r in stats["scan"]) / median(r[0] for r in stats["index"])
+
+
+if __name__ == "__main__":
+    main()
