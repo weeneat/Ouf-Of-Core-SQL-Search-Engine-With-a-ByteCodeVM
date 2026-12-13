@@ -108,3 +108,15 @@ class SnapshotTests(unittest.TestCase):
                     with db.snapshot() as view:
                         fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
                         self.assertEqual(view.page_count, 1)
+
+    def test_lost_wal_cannot_hide_checkpointed_versions(self):
+        with TemporaryDirectory() as directory:
+            db = Database(Path(directory, "db"))
+            with db.transaction() as tx:
+                tx.allocate()
+            db.checkpoint()
+            db.log.unlink()
+            for method in (db.snapshot, db.transaction):
+                with self.assertRaisesRegex(ValueError, "missing or stale WAL"):
+                    with method():
+                        self.fail("view opened with a lost anchor")

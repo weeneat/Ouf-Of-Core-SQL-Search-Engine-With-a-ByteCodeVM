@@ -3319,3 +3319,30 @@ practical estimate (observed Q1): 162254.81 ns/op
 Practical / ideal throughput: 0.6%
 Current / practical throughput: 94.7%
 ```
+
+## 114 · Reject a missing WAL for a stamped database
+
+Check page zero against the snapshot LSN before allowing reads or new writes. Reject a removed anchor and keep accepting unstamped legacy pages. 120 tests passed.
+
+Open a checkpointed one-page snapshot and fetch its first page. The proxy uses its preopened file, bypassing the WAL, anchor check, locks and cache. A page-zero check cannot identify every mismatched pair of files.
+
+```sh
+python3 -m bench.measure 'Reject a missing WAL for a stamped database' 'import tempfile, os
+from pydb_vm.database import Database
+folder=tempfile.TemporaryDirectory(dir=".")
+db=Database(folder.name+"/db")
+with db.transaction() as tx: tx.allocate()
+db.checkpoint()
+f=db.path.open("rb")' 'with db.snapshot() as view: view.read(0)' 'os.pread(f.fileno(),4096,0)' -n 80 -g 1
+```
+
+```text
+Reject a missing WAL for a stamped database
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 80 × 1 ops per trial
+current: 267202.32 ns/op (range 176845.41–339417.94)
+ideal: 1555.41 ns/op (range 998.30–2766.87)
+practical estimate (observed Q1): 205292.51 ns/op
+Practical / ideal throughput: 0.8%
+Current / practical throughput: 76.8%
+```

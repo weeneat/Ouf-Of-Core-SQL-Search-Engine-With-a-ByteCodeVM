@@ -31,6 +31,8 @@ class Database:
             with _lock(wal, fcntl.LOCK_SH):
                 limit = os.fstat(wal).st_size
                 view = Snapshot(db, wal, index.fileno(), limit, self.pool)
+            if int.from_bytes(os.pread(db, 8, 4), "little") > view.lsn:
+                raise ValueError("missing or stale WAL for checkpointed database")
             yield view
 
     @contextmanager
