@@ -3433,3 +3433,35 @@ practical estimate (observed Q1): 17758088.00 ns/op
 Practical / ideal throughput: 8.0%
 Current / practical throughput: 92.6%
 ```
+
+## 118 · Report recovery outcomes and reject wrong payloads under optimization
+
+Keep payload comparisons enabled under python -O. Inject an incorrect recovered value and verify that the harness fails. Print the three outcome counts separately. 124 tests passed.
+
+Sync a two-image transaction as in the fault workload on a fresh descriptor. The preframed proxy uses one 8,252-byte write and fsync, skipping serialization, individual frame writes and validation. The latency excludes kills and readback.
+
+```sh
+python3 -m bench.measure 'Report recovery outcomes and reject wrong payloads under optimization' 'import tempfile,os
+from pydb_vm.io_layer import wal
+from pydb_vm.io_layer.page import empty_page
+f=tempfile.TemporaryFile(dir=".")
+fd=f.fileno()
+writer=wal.WalWriter(fd)
+pages=[(i,empty_page(i)) for i in range(2)]
+def stamped(i):
+    p=empty_page(i)
+    p[4:12]=(i+1).to_bytes(8,"little")
+    return wal.frame(wal.IMAGE,i+1,i,p)
+raw=stamped(0)+stamped(1)+wal.frame(wal.COMMIT,3,2)' 'writer.commit(pages)' 'os.pwrite(fd,raw,0); os.fsync(fd)' -n 1 -g 6
+```
+
+```text
+Report recovery outcomes and reject wrong payloads under optimization
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 6 groups × 1 × 1 ops per trial
+current: 615915.34 ns/op (range 605952.33–635771.16)
+ideal: 605901.83 ns/op (range 596299.50–673815.83)
+practical estimate (observed Q1): 611619.16 ns/op
+Practical / ideal throughput: 99.1%
+Current / practical throughput: 99.3%
+```

@@ -55,3 +55,13 @@ class CheckpointCrashTests(unittest.TestCase):
                         expected = empty_page(page_id)
                         expected[4:12] = (page_id + 1).to_bytes(8, "little")
                         self.assertEqual(os.pread(db.fileno(), 4096, page_id * 4096), expected)
+
+
+class VerificationTests(unittest.TestCase):
+    def test_incorrect_recovered_bytes_fail_the_harness(self):
+        from bench import wal_crash_check
+
+        with tempfile.TemporaryDirectory() as folder:
+            with patch.object(wal_crash_check, "read_record", return_value=b"wrong"):
+                with self.assertRaisesRegex(RuntimeError, "missing page"):
+                    wal_crash_check.check(folder, 1)

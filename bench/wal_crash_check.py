@@ -34,11 +34,15 @@ def check(directory, attempts=10_000):
             for page_id in (2 * tx, 2 * tx + 1):
                 image = os.pread(db.fileno(), 4096, page_id * 4096)
                 if payload is None:
-                    assert not any(image), f"uncommitted page {page_id}"
-                else:
-                    assert read_record(image, 0) == payload, f"missing page {page_id}"
+                    if any(image):
+                        raise RuntimeError(f"uncommitted page {page_id}")
+                elif read_record(image, 0) != payload:
+                    raise RuntimeError(f"missing page {page_id}")
     committed = sum(p is not None for p in expected)
+    acknowledged = attempts - kills
     print(f"{attempts} attempts, {kills} kills, {committed} complete transactions verified")
+    print(f"{acknowledged} acknowledged, {committed - acknowledged} synced before death, "
+          f"{attempts - committed} interrupted pairs absent")
 
 
 if __name__ == "__main__":
