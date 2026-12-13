@@ -24,6 +24,10 @@ class BufferPool:
         self.capacity = capacity
         self.frames = {}
         self.clock = 0
+        self.hits = 0
+        self.misses = 0
+        self.evictions = 0
+        self.peak_frames = 0
         self.cold = OrderedDict()  # One-touch frames, oldest arrival first.
 
     def _victim(self):
@@ -67,9 +71,13 @@ class BufferPool:
                 self._flush(victim)
                 self.cold.pop(victim, None)
                 del self.frames[victim]
+                self.evictions += 1
             self.frames[page_id] = Frame(incoming)
             self.cold[page_id] = None
+            self.misses += 1
+            self.peak_frames = max(self.peak_frames, len(self.frames))
         else:
+            self.hits += 1
             self.cold.pop(page_id, None)
         frame = self.frames[page_id]
         self.clock += 1

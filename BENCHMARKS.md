@@ -338,3 +338,25 @@ practical estimate (observed Q1): 179.07 ns/op
 Practical / ideal throughput: 7.8%
 Current / practical throughput: 96.7%
 ```
+
+## 025 · Count cache hits and peak occupancy
+
+Check the hit, miss, eviction and resident-frame counts with a small pool. 30 tests passed.
+
+A warm 4 KiB hit reads one byte under a scoped pin. Direct byte access omits view creation, pin accounting, history and counters.
+
+```sh
+python3 -m bench.measure 'Count cache hits and peak occupancy' 'import tempfile,os; from pydb_vm.buffer.pool import BufferPool; f=tempfile.TemporaryFile(dir="."); fd=f.fileno(); f.truncate(4096); pool=BufferPool(fd,1)
+with pool.pin(0): pass' 'with pool.pin(0) as page: page[0]' 'pool.frames[0].data[0]' -n 1000 -g 1
+```
+
+```text
+Count cache hits and peak occupancy
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 1875.86 ns/op (range 1786.93–1944.05)
+ideal: 51.35 ns/op (range 49.38–58.97)
+practical estimate (observed Q1): 1842.36 ns/op
+Practical / ideal throughput: 2.8%
+Current / practical throughput: 98.2%
+```

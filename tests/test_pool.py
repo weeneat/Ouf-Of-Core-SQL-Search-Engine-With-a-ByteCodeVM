@@ -91,3 +91,15 @@ class PoolTests(unittest.TestCase):
             self.assertEqual(set(pool.frames), {0, 3, 4})
         with pool.pin(5):
             self.assertEqual(set(pool.frames), {3, 4, 5})
+
+    @patch("pydb_vm.buffer.pool.read_page", side_effect=lambda fd, key: empty_page(key))
+    def test_successful_requests_account_for_hits_misses_and_evictions(self, read):
+        pool = BufferPool(5, 2)
+        for key in (0, 0, 1, 2, 0):
+            with pool.pin(key):
+                pass
+        read.side_effect = EOFError("no fourth page")
+        with self.assertRaises(EOFError), pool.pin(3):
+            pass
+        self.assertEqual((pool.hits, pool.misses, pool.evictions, pool.peak_frames),
+                         (2, 3, 1, 2))

@@ -19,9 +19,11 @@
 | 022 · Flush dirty frames before eviction | Flush one modified page and refuse to write pinned dirty data. 27 tests passed. | [Run 022](BENCHMARKS.md#022--flush-dirty-frames-before-eviction) |
 | 023 · Check log coverage before dirty writes | Inject log and page write failures and verify that retry preserves the dirty victim. 28 tests passed. | [Run 023](BENCHMARKS.md#023--check-log-coverage-before-dirty-writes) |
 | 024 · Track cold pages in access order | Keep one-touch frames in arrival order and skip pinned entries during eviction. 29 tests passed. | [Run 024](BENCHMARKS.md#024--track-cold-pages-in-access-order) |
+| 025 · Count cache hits and peak occupancy | Check the hit, miss, eviction and resident-frame counts with a small pool. 30 tests passed. | [Run 025](BENCHMARKS.md#025--count-cache-hits-and-peak-occupancy) |
 
 ## Current résumé bullets
 
+- Implemented a 32 MiB LRU-2 buffer pool with scoped pins, dirty-page eviction, a pre-write log barrier and cache counters. Tested pinned-victim exclusion and retries after injected log and page-write failures.
 - Built a Linux CLI for inserting and streaming binary records from a paged heap file. Verified cross-process round trips including empty and 4,076-byte records.
 - Implemented exact 4 KiB positional I/O with pread and pwrite, including retries for interrupted and partial transfers. Verified cursor isolation, adjacent-page preservation and truncation detection.
 - Built 4 KiB slotted pages with variable-length binary records, constant-time slot lookup and checked payload copies. Thirteen tests cover layout, malformed inputs, immutable reads and rejected writes.
@@ -36,6 +38,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Measure cache hits, misses and evictions.
+**Next commit.** Encode WAL images and commit markers with CRC32.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.
