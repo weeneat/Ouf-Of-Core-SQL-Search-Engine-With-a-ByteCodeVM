@@ -1473,3 +1473,39 @@ practical estimate (observed Q1): 6638.35 ns/op
 Practical / ideal throughput: 26.9%
 Current / practical throughput: 99.1%
 ```
+
+## 058 · Open persistent B+ tree metadata
+
+Read the fanout, root and free list from the metadata page. Detect a node stored at the wrong physical offset. 62 tests passed.
+
+Open one warm tree and return its root ID. The proxy unpacks a known resident frame, skipping the 4 KiB read, validation and tree wrapper.
+
+```sh
+python3 -m bench.measure 'Open persistent B+ tree metadata' 'from pydb_vm.index.node import Node, HEADER, LEAF, BRANCH, ITEM, MAX_FANOUT
+import os
+from tempfile import TemporaryFile
+from functools import partial
+from types import SimpleNamespace
+from pydb_vm.index.btree import BPlusTree, META
+from pydb_vm.io_layer.pager import allocate_page, read_page, write_page
+file = TemporaryFile(dir=".")
+fd = file.fileno()
+pages = SimpleNamespace(allocate=partial(allocate_page, fd),
+    read=partial(read_page, fd), write=partial(write_page, fd))
+frame = bytearray(4096)
+META.pack_into(frame, 0, 0, 0, b"BPT1", 3, 1, 0)
+pages.write(0, frame)
+pages.write(1, Node(LEAF, []).encode(1))
+assert BPlusTree(pages, 0).root == META.unpack_from(frame)[4]' 'BPlusTree(pages, 0).root' 'META.unpack_from(frame)[4]' -n 1000 -g 1
+```
+
+```text
+Open persistent B+ tree metadata
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 1938.06 ns/op (range 1868.36–2692.21)
+ideal: 115.93 ns/op (range 111.33–118.12)
+practical estimate (observed Q1): 1909.78 ns/op
+Practical / ideal throughput: 6.1%
+Current / practical throughput: 98.5%
+```

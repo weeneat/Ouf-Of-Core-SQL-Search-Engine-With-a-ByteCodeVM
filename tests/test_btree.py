@@ -1,4 +1,7 @@
 import unittest
+from types import SimpleNamespace
+
+from pydb_vm.index.btree import BPlusTree, META
 
 from pydb_vm.index.node import BRANCH, LEAF, MAX_FANOUT, Node
 
@@ -9,3 +12,12 @@ class NodeTests(unittest.TestCase):
             self.assertEqual(Node.decode(node.encode(), MAX_FANOUT), node)
         with self.assertRaises(ValueError):
             Node.decode(Node(LEAF, [(2, 1), (1, 1)]).encode(), 4)
+
+    def test_open_metadata_and_reject_damaged_root(self):
+        meta = META.pack(0, 0, b"BPT1", 3, 1, 0) + bytes(4096 - META.size)
+        pages = [meta, Node(LEAF, []).encode(1)]
+        tree = BPlusTree(SimpleNamespace(read=pages.__getitem__), 0)
+        self.assertEqual(tree._read(tree.root), Node(LEAF, []))
+        pages[1] = Node(LEAF, []).encode(3)
+        with self.assertRaises(ValueError):
+            tree._read(1)
