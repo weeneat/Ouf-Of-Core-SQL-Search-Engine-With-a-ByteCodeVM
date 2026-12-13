@@ -31,10 +31,11 @@
 | 034 · Kill writers at three commit boundaries | Kill a writer after one image, inside a commit marker and after sync. Verify the recovered outcomes separately from the commit timing. 40 tests passed. | [Run 034](BENCHMARKS.md#034--kill-writers-at-three-commit-boundaries) |
 | 035 · Kill checkpoint workers around replacement | Interrupt checkpoint processing and kill after replacement. Repeat recovery and check database contents. Timings exclude fault injection. 41 tests passed. | [Run 035](BENCHMARKS.md#035--kill-checkpoint-workers-around-replacement) |
 | 036 · Share a deterministic WAL crash injector | Require the exact SIGKILL exit status and exercise the reusable child harness. 41 tests passed. | [Run 036](BENCHMARKS.md#036--share-a-deterministic-wal-crash-injector) |
+| 037 · Verify ten thousand transactions under SIGKILL | Verify 9,897 acknowledged commits and 38 synced but unacknowledged groups after process death. Both pages of all 65 interrupted groups stayed absent. 41 tests passed. | [Run 037](BENCHMARKS.md#037--verify-ten-thousand-transactions-under-sigkill) |
 
 ## Current résumé bullets
 
-- Implemented a CRC32 write-ahead log with monotonic page LSNs, torn-tail recovery and fsync before commit acknowledgment.
+- Verified WAL recovery across 10,000 randomized two-page transactions and 103 injected SIGKILLs. Recovered all 9,897 acknowledged commits and 38 additional synced groups with zero partial transactions.
 - Implemented a 32 MiB LRU-2 buffer pool with scoped pins, dirty-page eviction, a pre-write log barrier and cache counters. Tested pinned-victim exclusion and retries after injected log and page-write failures.
 - Built a Linux CLI for inserting and streaming binary records from a paged heap file. Verified cross-process round trips including empty and 4,076-byte records.
 - Implemented exact 4 KiB positional I/O with pread and pwrite, including retries for interrupted and partial transfers. Verified cursor isolation, adjacent-page preservation and truncation detection.
@@ -50,6 +51,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Verify ten thousand transactions under SIGKILL.
+**Next commit.** Add a linked overflow page format.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.

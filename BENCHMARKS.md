@@ -675,3 +675,34 @@ practical estimate (observed Q1): 3308053.99 ns/op
 Practical / ideal throughput: 48.9%
 Current / practical throughput: 96.5%
 ```
+
+## 037 · Verify ten thousand transactions under SIGKILL
+
+Verify 9,897 acknowledged commits and 38 synced but unacknowledged groups after process death. Both pages of all 65 interrupted groups stayed absent. 41 tests passed.
+
+Append and fsync one 4,136-byte transaction on an empty file. The proxy issues one write of precomputed bytes and fsync, skipping validation, stamping, framing and retries. Sync latency depends on storage and background traffic. The latency ratios refer to this commit component. The separate seed-513 acceptance test uses two pages per attempt with randomized payloads and kill points. One wall-clock run cannot establish an end-to-end target. SIGKILL leaves the OS page cache intact and does not test power loss.
+
+```sh
+python3 -m bench.measure 'Verify ten thousand transactions under SIGKILL' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)
+f=tempfile.TemporaryFile(dir=".")
+fd=f.fileno()
+writer=w.WalWriter(fd)' 'writer.commit([(0,page)])' 'os.pwrite(fd,tx,0); os.fsync(fd)' -n 1 -g 8
+```
+
+```text
+Verify ten thousand transactions under SIGKILL
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 8 groups × 1 × 1 ops per trial
+current: 643000.25 ns/op (range 628507.75–680229.13)
+ideal: 623985.00 ns/op (range 618322.63–1398890.24)
+practical estimate (observed Q1): 642055.50 ns/op
+Practical / ideal throughput: 97.2%
+Current / practical throughput: 99.9%
+Acceptance command: python3 -m bench.wal_crash_check .
+10000 attempts, 103 kills, 9935 complete transactions verified
+Wall time including verification and cleanup: 19.63 s (single run).
+```
