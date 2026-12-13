@@ -77,3 +77,17 @@ class TreeTests(unittest.TestCase):
         opened = BPlusTree(self.pages, t.metadata)
         self.assertEqual([opened._allocate(), opened._allocate()], [second, first])
         self.assertEqual(opened.free, 0)
+
+    def test_merge_and_redistribute_leaf_siblings(self):
+        t = self.tree
+        for n in (2, 3):
+            left, right = t._allocate(), t._allocate()
+            t._save(right, Node(LEAF, [(i, 0) for i in range(2, n + 2)], prev=left))
+            parent = Node(BRANCH, [(0, 0, left), (2, 0, right)])
+            t._rebalance(parent, 0, Node(LEAF, [(0, 0)], next=right))
+            if n == 2:
+                self.assertEqual(parent.items, [(0, 0, left)])
+                self.assertEqual(t._read(left).next, 0)
+            else:
+                self.assertEqual(parent.items, [(0, 0, left), (3, 0, right)])
+                self.assertEqual(t._read(right).items, [(3, 0), (4, 0)])

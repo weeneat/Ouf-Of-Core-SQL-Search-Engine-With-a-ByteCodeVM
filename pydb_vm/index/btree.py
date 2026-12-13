@@ -140,3 +140,32 @@ class BPlusTree:
             if replacement == [node.items[pos]]:
                 return True
             node.items[pos:pos + 1] = replacement
+
+    def _rebalance(self, parent, pos, child):
+        """Repair a short child with its sibling and update the parent's routes."""
+        first = max(pos - 1, 0)
+        left_id, right_id = (entry[2] for entry in parent.items[first:first + 2])
+        left = child if pos == first else self._read(left_id)
+        right = child if pos == first + 1 else self._read(right_id)
+        if left.kind != right.kind:
+            raise ValueError("B+ tree siblings have different kinds")
+        items = left.items + right.items
+        if len(items) > self.capacity:
+            middle = len(items) // 2
+            left.items, right.items = items[:middle], items[middle:]
+            self._save(right_id, right)
+            parent.items[first + 1] = (*right.items[0][:2], right_id)
+        else:
+            left.items = items
+            if left.kind == LEAF:
+                left.next = right.next
+                if right.next:
+                    successor = self._read(right.next)
+                    if successor.kind != LEAF or successor.prev != right_id:
+                        raise ValueError("inconsistent successor back link")
+                    successor.prev = left_id
+                    self._save(right.next, successor)
+            del parent.items[first + 1]
+            self._release(right_id)
+        self._save(left_id, left)
+        parent.items[first] = (*left.items[0][:2], left_id)

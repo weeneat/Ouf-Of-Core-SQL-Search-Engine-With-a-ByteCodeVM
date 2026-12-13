@@ -1757,3 +1757,63 @@ practical estimate (observed Q1): 10868.81 ns/op
 Practical / ideal throughput: 39.4%
 Current / practical throughput: 98.1%
 ```
+
+## 064 · Merge and redistribute short B+ tree nodes
+
+Check both a merge into one leaf and redistribution across two leaves, including the parent separator. 68 tests passed.
+
+Repair a one-entry leaf beside a two-entry sibling at fanout three and save the parent. Each call starts with a fresh file fixture and uses the raw pager without WAL sync. The proxy writes precomputed changed pages at known offsets, omitting navigation, allocation, encoding and intermediate writes.
+
+```sh
+python3 -m bench.measure 'Merge and redistribute short B+ tree nodes' 'from pydb_vm.index.node import Node, HEADER, LEAF, BRANCH, ITEM, MAX_FANOUT
+import os
+from tempfile import TemporaryFile
+from functools import partial
+from types import SimpleNamespace
+from pydb_vm.index.btree import BPlusTree, META
+from pydb_vm.io_layer.pager import allocate_page, read_page, write_page
+file = TemporaryFile(dir=".")
+fd = file.fileno()
+pages = SimpleNamespace(allocate=partial(allocate_page, fd),
+    read=partial(read_page, fd), write=partial(write_page, fd))
+def prepare():
+    file.truncate(0)
+    t = BPlusTree.create(pages, 3)
+    left, right = t._allocate(), t._allocate()
+    t._save(left, Node(LEAF, [(1,0)], next=right))
+    t._save(right, Node(LEAF, [(2,0), (3,0)], prev=left))
+    parent = Node(BRANCH, [(1,0,left), (2,0,right)])
+    t._save(t.root, parent)
+    child = t._read(left)
+    def repair():
+        t._rebalance(parent, 0, child)
+        t._save(t.root, parent)
+    return lambda: repair()
+def image():
+    return os.pread(fd, os.fstat(fd).st_size, 0)
+probe = prepare()
+old = image()
+expected = probe()
+new = image()
+changed = [(i, new[i:i+4096]) for i in range(0, len(new), 4096)
+           if old[i:i+4096] != new[i:i+4096]]
+def install():
+    for pos, frame in changed:
+        os.pwrite(fd, frame, pos)
+    return expected
+prepare()
+assert install() == expected and image() == new
+act = prepare()
+assert image() == old' 'act()' 'install()' -n 1 -g 16
+```
+
+```text
+Merge and redistribute short B+ tree nodes
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 16 groups × 1 × 1 ops per trial
+current: 43311.37 ns/op (range 37989.57–53219.43)
+ideal: 8708.38 ns/op (range 7304.32–11245.50)
+practical estimate (observed Q1): 42207.57 ns/op
+Practical / ideal throughput: 20.6%
+Current / practical throughput: 97.5%
+```
