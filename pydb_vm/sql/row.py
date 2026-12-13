@@ -30,3 +30,29 @@ def encode(columns, values):
         else:
             raise ValueError(f"invalid {kind} for {name}")
     return b"".join(parts)
+
+
+LAYOUT = {"int": INTEGER, "float": FLOAT, "text": LENGTH}
+
+
+def decode(columns, raw):
+    offset = 0
+    values = []
+    for _, kind in columns:
+        layout = LAYOUT[kind]
+        if len(raw) - offset < layout.size:
+            raise ValueError("truncated SQL field")
+        value, = layout.unpack_from(raw, offset)
+        offset += layout.size
+        if kind == "text":
+            end = offset + value
+            if end > len(raw):
+                raise ValueError("truncated SQL text")
+            value = raw[offset:end].decode("utf-8")
+            offset = end
+        if kind == "float" and not math.isfinite(value):
+            raise ValueError("non-finite SQL field")
+        values.append(value)
+    if offset != len(raw):
+        raise ValueError("unexpected trailing SQL data")
+    return tuple(values)

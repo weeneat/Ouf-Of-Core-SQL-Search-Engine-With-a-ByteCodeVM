@@ -2423,3 +2423,24 @@ practical estimate (observed Q1): 1345.64 ns/op
 Practical / ideal throughput: 10.4%
 Current / practical throughput: 99.7%
 ```
+
+## 083 · Decode rows against SQL column types
+
+Round-trip mixed values including a signed boundary. Reject every truncation, invalid UTF-8, trailing bytes and NaN. 88 tests passed.
+
+Decode a warm 25-byte row. The proxy unpacks the fixed layout and skips schema dispatch, text conversion and field checks.
+
+```sh
+python3 -m bench.measure 'Decode rows against SQL column types' 'import struct; from pydb_vm.sql.row import encode; cols=(("ts","int"),("cost","float"),("body","text")); values=(-24,0.125,"café"); from pydb_vm.sql.row import decode; raw=encode(cols,values)' 'decode(cols,raw)' 'struct.unpack("<qdI5s",raw)' -n 1000 -g 1
+```
+
+```text
+Decode rows against SQL column types
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 2153.03 ns/op (range 1213.65–2285.42)
+ideal: 210.24 ns/op (range 113.25–235.08)
+practical estimate (observed Q1): 1268.14 ns/op
+Practical / ideal throughput: 16.6%
+Current / practical throughput: 58.9%
+```
