@@ -234,3 +234,29 @@ practical estimate (observed Q1): 1650.51 ns/op
 Practical / ideal throughput: 3.1%
 Current / practical throughput: 98.3%
 ```
+
+## 021 · Choose unpinned LRU-2 victims
+
+Prefer one-touch pages, then the oldest second-to-last access. Preserve residents if an incoming read fails. 26 tests passed.
+
+Select among 64 resident frames, 13 pinned. The proxy reads a preselected victim and omits history maintenance and the linear search. No I/O is timed.
+
+```sh
+python3 -m bench.measure 'Choose unpinned LRU-2 victims' 'from pydb_vm.buffer.pool import BufferPool, Frame
+pool=BufferPool(-1,64)
+for k in range(64):
+    pool.frames[k]=Frame(bytearray(4096), pins=int(k%5==0), previous=0 if k%3==0 else k, latest=64+k)
+expected=(3,)
+assert pool._victim()==expected[0]' 'pool._victim()' 'expected[0]' -n 1000 -g 1
+```
+
+```text
+Choose unpinned LRU-2 victims
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 12220.32 ns/op (range 12120.94–13554.70)
+ideal: 13.85 ns/op (range 13.72–31.16)
+practical estimate (observed Q1): 12213.49 ns/op
+Practical / ideal throughput: 0.1%
+Current / practical throughput: 99.9%
+```
