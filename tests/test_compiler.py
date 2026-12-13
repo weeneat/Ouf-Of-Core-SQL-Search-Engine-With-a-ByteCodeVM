@@ -28,3 +28,15 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(rest, predicates[:1])
         self.assertEqual(access("t", schema, predicates, False)[1], predicates)
         self.assertEqual(access("t", schema, [(0, "<", 1.2, None)])[0][0], "OPEN_CURSOR")
+
+    def test_compiled_range_and_scan_agree(self):
+        from pydb_vm.sql.compiler import compile_select
+        from pydb_vm.vm.machine import run
+
+        rows = [(1, "y"), (2, "x"), (3, "y"), (4, "y")]
+        self.tables["t"].scan = lambda: enumerate(rows)
+        self.tables["t"].range = lambda k, lo, hi: enumerate(rows[:3])
+        query = parse("select body,id from t where id <= 3 and body='y' order by id desc limit 1")
+        for enabled in (False, True):
+            code = compile_select(query, self.tables, indexes=enabled)
+            self.assertEqual(list(run(code, self.tables)), [("y", 3)])

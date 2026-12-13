@@ -2887,3 +2887,32 @@ practical estimate (observed Q1): 13543.51 ns/op
 Practical / ideal throughput: 1.7%
 Current / practical throughput: 99.4%
 ```
+
+## 101 · Compile projections and range queries to register bytecode
+
+Compare an optimized seek with a forced scan under a residual filter, descending order and LIMIT. 107 tests passed.
+
+Compile a parsed two-column SELECT over three columns. Copying a precompiled instruction sequence skips binding, planning and instruction construction.
+
+```sh
+python3 -m bench.measure 'Compile projections and range queries to register bytecode' 'from pydb_vm.vm.machine import run
+from types import SimpleNamespace
+rows=[(i, i/2, "red" if i%8==0 else "blue") for i in range(32)]
+table=SimpleNamespace(columns=(("ts","int"),("cost","float"),("body","text")),scan=lambda:enumerate(rows))
+tables={"logs":table}
+from pydb_vm.sql.parser import parse
+from pydb_vm.sql.compiler import compile_select
+q=parse("select ts, cost from logs where ts between 5 and 12 and cost > 4 order by ts desc limit 2")
+code=compile_select(q,tables)' 'compile_select(q,tables)' 'code.copy()' -n 500 -g 1
+```
+
+```text
+Compile projections and range queries to register bytecode
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 500 × 1 ops per trial
+current: 7410.73 ns/op (range 7327.57–7715.73)
+ideal: 56.40 ns/op (range 55.69–61.40)
+practical estimate (observed Q1): 7360.52 ns/op
+Practical / ideal throughput: 0.8%
+Current / practical throughput: 99.3%
+```

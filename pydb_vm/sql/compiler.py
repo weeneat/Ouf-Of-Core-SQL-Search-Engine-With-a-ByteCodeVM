@@ -43,3 +43,30 @@ def access(name, schema, predicates, indexes=True):
             if op in bounds and isinstance(bounds[op][1], int):
                 return ("SEEK_GE", 0, name, key, *bounds[op]), predicates[:i] + predicates[i+1:]
     return ("OPEN_CURSOR", 0, name), predicates
+
+
+def finish(program, schema, query, order):
+    if order:
+        program.append(("ORDER_BY", 0, *order, query.limit))
+    elif query.limit is not None:
+        program.append(("LIMIT", 0, query.limit))
+    columns = (range(schema.width) if query.columns == ("*",)
+               else [schema.resolve(key) for key in query.columns])
+    loop = len(program)
+    program.append(("NEXT", 0, 1))
+    for dest, column in enumerate(columns, 2):
+        program.append(("COLUMN", dest, 1, column))
+    program.append(("YIELD_ROW", *range(2, 2 + len(columns))))
+    program.append(("JUMP", loop))
+    return program
+
+
+def compile_select(query, tables, *, indexes=True):
+    if query.join or any(p.op == "match" for p in query.predicates):
+        raise ValueError("unsupported cursor")
+    schema = Schema(tables, query.table)
+    predicates = [schema.bind(p) for p in query.predicates]
+    order = (schema.resolve(query.order[0]), query.order[1]) if query.order else None
+    source, rest = access(query.table, schema, predicates, indexes)
+    program = [source, *(("EVAL_PRED", 0, *p) for p in rest)]
+    return finish(program, schema, query, order)
