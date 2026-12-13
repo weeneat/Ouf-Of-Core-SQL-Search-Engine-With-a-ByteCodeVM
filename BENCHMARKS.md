@@ -3346,3 +3346,31 @@ practical estimate (observed Q1): 205292.51 ns/op
 Practical / ideal throughput: 0.8%
 Current / practical throughput: 76.8%
 ```
+
+## 115 · Block unlogged raw inserts into typed databases
+
+Check for a WAL or a stamped page under the writer lock. Verify rejection before and after checkpoint and compare database bytes and indexed results. 121 tests passed.
+
+Reject one raw insert in a fresh process against a warm WAL-backed file. The proxy launches a failing command with the same input and captured pipes, omitting Python, validation, locking and diagnostics.
+
+```sh
+python3 -m bench.measure 'Block unlogged raw inserts into typed databases' 'import tempfile, os
+from pydb_vm.database import Database
+folder=tempfile.TemporaryDirectory(dir=".")
+db=Database(folder.name+"/db")
+with db.transaction() as tx: tx.allocate()
+import subprocess,sys
+cmd=[sys.executable,"-m","pydb_vm","insert",db.path]
+assert subprocess.run(cmd,input=b"00\n",capture_output=True).returncode==2' 'subprocess.run(cmd,input=b"00\n",capture_output=True)' 'subprocess.run(["false"],input=b"00\n",capture_output=True)' -n 1 -g 2
+```
+
+```text
+Block unlogged raw inserts into typed databases
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 2 groups × 1 × 1 ops per trial
+current: 90567893.00 ns/op (range 70199095.00–115495605.99)
+ideal: 4061171.00 ns/op (range 3711564.00–4533492.99)
+practical estimate (observed Q1): 84722788.01 ns/op
+Practical / ideal throughput: 4.8%
+Current / practical throughput: 93.5%
+```

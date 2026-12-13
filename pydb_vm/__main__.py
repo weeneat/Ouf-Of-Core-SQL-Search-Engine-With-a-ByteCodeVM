@@ -1,5 +1,7 @@
 """Execute SQL, checkpoint a database or access a separate raw heap."""
 import argparse
+import os
+from pathlib import Path
 import sys
 import json
 
@@ -35,6 +37,8 @@ def main():
     writing = args.operation == "insert"
     with open_page_file(args.database, writable=writing) as fd:
         if writing:
+            if Path(args.database + ".wal").exists() or any(os.pread(fd, 8, 4)):
+                parser.error("raw inserts require a separate unstamped heap without a WAL")
             for number, line in enumerate(sys.stdin.buffer, 1):
                 try:
                     payload = bytes.fromhex(line.decode("ascii"))

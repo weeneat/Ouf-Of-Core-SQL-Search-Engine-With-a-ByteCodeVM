@@ -109,6 +109,7 @@
 | 112 · Package corpus and recovery checks in one command | Add an executable driver for the 512 MiB corpus, repeated query comparisons and 10,000-attempt fault test. Check the median speedup calculation separately. 118 tests passed. | [Run 112](BENCHMARKS.md#112--package-corpus-and-recovery-checks-in-one-command) |
 | 113 · Protect prefix selection against concurrent WAL repair | Probe the WAL lock from a separate descriptor. Require exclusive repair, shared validation and release before a reader consumes its snapshot. 119 tests passed. | [Run 113](BENCHMARKS.md#113--protect-prefix-selection-against-concurrent-wal-repair) |
 | 114 · Reject a missing WAL for a stamped database | Check page zero against the snapshot LSN before allowing reads or new writes. Reject a removed anchor and keep accepting unstamped legacy pages. 120 tests passed. | [Run 114](BENCHMARKS.md#114--reject-a-missing-wal-for-a-stamped-database) |
+| 115 · Block unlogged raw inserts into typed databases | Check for a WAL or a stamped page under the writer lock. Verify rejection before and after checkpoint and compare database bytes and indexed results. 121 tests passed. | [Run 115](BENCHMARKS.md#115--block-unlogged-raw-inserts-into-typed-databases) |
 
 ## Current résumé bullets
 
@@ -136,6 +137,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Prevent raw heap writes from bypassing typed indexes.
+**Next commit.** Honor forced scans for joins and distinguish stored scores.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.

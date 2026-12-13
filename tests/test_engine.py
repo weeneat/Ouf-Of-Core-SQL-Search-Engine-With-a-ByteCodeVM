@@ -59,3 +59,18 @@ class EngineTests(unittest.TestCase):
         result = subprocess.run(sql + ["select bad from logs"], capture_output=True)
         self.assertEqual(result.returncode, 2)
         self.assertIn(b"unknown or ambiguous column", result.stderr)
+
+    def test_raw_insert_cannot_skip_index_maintenance(self):
+        import subprocess
+        import sys
+
+        for checkpoint in (False, True):
+            if checkpoint:
+                self.db.checkpoint()
+            original = self.db.path.read_bytes()
+            result = subprocess.run([sys.executable, "-m", "pydb_vm", "insert", self.db.path],
+                                    input=b"0200000000000000\n", capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn(b"separate unstamped heap", result.stderr)
+            self.assertEqual(self.db.path.read_bytes(), original)
+            self.assertEqual(self.sql("select ts from logs where ts=2"), [(2,)])
