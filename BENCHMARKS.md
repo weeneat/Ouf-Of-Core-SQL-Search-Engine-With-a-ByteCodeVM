@@ -2775,3 +2775,24 @@ practical estimate (observed Q1): 1136.86 ns/op
 Practical / ideal throughput: 9.8%
 Current / practical throughput: 97.1%
 ```
+
+## 096 · Merge sorted SQL runs with stable ties
+
+Round-trip flat SQL tuples through UTF-8 JSON lines. Preserve duplicate-key order, a signed integer boundary, Unicode and embedded newlines in descending output. 102 tests passed.
+
+Merge two warm 32-row files. The proxy sorts the original in-memory tuples using the same key and skips opening, reading and decoding both runs.
+
+```sh
+python3 -m bench.measure 'Merge sorted SQL runs with stable ties' 'from pydb_vm.vm import sort; from operator import itemgetter; key=itemgetter(0); import tempfile; from pathlib import Path; d=tempfile.TemporaryDirectory(dir="."); root=Path(d.name); rows=[(i%32,i) for i in range(64)]; paths=[root/"a",root/"b"]; sort._write(paths[0],rows[:32]); sort._write(paths[1],rows[32:])' 'list(sort._merge(paths,key,False))' 'sorted(rows,key=key)' -n 30 -g 1
+```
+
+```text
+Merge sorted SQL runs with stable ties
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 30 × 1 ops per trial
+current: 188313.93 ns/op (range 165317.63–210908.63)
+ideal: 1731.23 ns/op (range 1559.93–2932.17)
+practical estimate (observed Q1): 178379.77 ns/op
+Practical / ideal throughput: 1.0%
+Current / practical throughput: 94.7%
+```
