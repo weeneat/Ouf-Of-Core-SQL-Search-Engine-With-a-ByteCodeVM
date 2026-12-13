@@ -98,12 +98,13 @@
 | 101 · Compile projections and range queries to register bytecode | Compare an optimized seek with a forced scan under a residual filter, descending order and LIMIT. 107 tests passed. | [Run 101](BENCHMARKS.md#101--compile-projections-and-range-queries-to-register-bytecode) |
 | 102 · Push safe top K limits into ranked searches | Rank by score by default. Keep all candidate hits when an additional filter would invalidate early truncation. 108 tests passed. | [Run 102](BENCHMARKS.md#102--push-safe-top-k-limits-into-ranked-searches) |
 | 103 · Push filters into both sides of a join | Bind columns by table, handle reversed key order and prove that a rejected outer row causes no inner lookup. 109 tests passed. | [Run 103](BENCHMARKS.md#103--push-filters-into-both-sides-of-a-join) |
+| 104 · Execute SQL and explain the exact instruction stream | Create and populate typed tables, reopen from disk and run both integer and ranked queries. Return PC-numbered bytecode for EXPLAIN. 110 tests passed. | [Run 104](BENCHMARKS.md#104--execute-sql-and-explain-the-exact-instruction-stream) |
 
 ## Current résumé bullets
 
+- Built a SQL compiler and register VM with EXPLAIN, predicate pushdown, B+ tree seeks, BM25 top-K selection and two-table joins. Verified indexed and scanned results and tested ranking under residual filters (runs 101–104).
 - Implemented stable external sorting with an eight-way merge, spill cleanup and bounded heaps for small limits. Verified ascending and descending tie order across 65 runs.
 - Implemented typed SQL tables with automatic integer and full-text indexing. Verified atomic rollback after a simulated late index failure and consistent heap and index reads in concurrent snapshots.
-- Built a SQL lexer and recursive-descent parser for typed DDL, INSERT and SELECT with joins, MATCH, comparisons, ordering, limits and EXPLAIN. Tested quoted literals and invalid syntax.
 - Built a CLI for streaming JSON documents into a disk-backed BM25 index in checkpointed batches. Verified batch rollback, collision handling and bounded top-K ranking with hand-scored repeated terms and ties (runs 069–074).
 - Built a disk B+ tree with linked leaves, splits, merges and page recycling. Matched 900 point and 900 range queries to a reference set during randomized updates at three fanouts (run 066).
 - Implemented heap compaction and overflow-page recycling. Verified snapshot isolation across deletion and reuse of the same page IDs.
@@ -125,6 +126,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Run typed SQL statements over a single database snapshot.
+**Next commit.** Test EXPLAIN and join behavior through the public SQL API.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.

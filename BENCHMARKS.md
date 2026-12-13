@@ -2975,3 +2975,39 @@ practical estimate (observed Q1): 11509.33 ns/op
 Practical / ideal throughput: 0.5%
 Current / practical throughput: 99.6%
 ```
+
+## 104 · Execute SQL and explain the exact instruction stream
+
+Create and populate typed tables, reopen from disk and run both integer and ranked queries. Return PC-numbered bytecode for EXPLAIN. 110 tests passed.
+
+Execute the complete SELECT over 32 checkpointed rows with an eight-frame pool. The proxy reuses a warm open snapshot and directly projects four index hits, skipping SQL, new locks and VM dispatch.
+
+```sh
+python3 -m bench.measure 'Execute SQL and explain the exact instruction stream' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+    for i in range(32):
+        table.insert((i,0.5,"alert" if i%8==0 else "ok"))
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs")
+from pydb_vm.vm.machine import run
+tables={"logs":table}
+from pydb_vm.sql.engine import execute
+context.__exit__(None,None,None)
+db.checkpoint()
+sql="select ts from logs where ts between 4 and 7"
+ctx=db.snapshot()
+opened=Table.open(ctx.__enter__(),"logs")' 'list(execute(db,sql))' '[(row[0],) for _,row in opened.range("ts",4,7)]' -n 40 -g 1
+```
+
+```text
+Execute SQL and explain the exact instruction stream
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 40 × 1 ops per trial
+current: 323453.77 ns/op (range 313300.47–354670.75)
+ideal: 54437.88 ns/op (range 52805.38–55500.60)
+practical estimate (observed Q1): 314570.57 ns/op
+Practical / ideal throughput: 17.3%
+Current / practical throughput: 97.3%
+```
