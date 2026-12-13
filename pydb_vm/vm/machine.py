@@ -18,6 +18,11 @@ def filtered(rows, predicate):
     return (row for row in rows if matches(row, *predicate))
 
 
+def scored(table, hits):
+    for rid, score in hits:
+        yield (*table.get(rid), score)
+
+
 def run(program, tables):
     registers = {}
     pc = 0
@@ -33,6 +38,16 @@ def run(program, tables):
         elif op == "LIMIT":
             cursor, count = args
             registers[cursor] = islice(registers[cursor], min(count, 2**63 - 1))
+        elif op == "SEEK_GE":
+            dest, name, column, low, high = args
+            entries = tables[name].range(column, low, high)
+            registers[dest] = (row for _, row in entries)
+        elif op == "BM25_SCORE":
+            dest, name, column, query, limit = args
+            table = tables[name]
+            hits = (table.scores(column, query) if limit is None
+                    else table.rank(column, query, limit))
+            registers[dest] = scored(table, hits)
         elif op == "NEXT":
             cursor, dest = args
             row = next(registers[cursor], None)
