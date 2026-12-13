@@ -1034,3 +1034,47 @@ practical estimate (observed Q1): 416.45 ns/op
 Practical / ideal throughput: 41.5%
 Current / practical throughput: 90.7%
 ```
+
+## 048 · Create persistent heap directories
+
+Reopen an empty heap by its root page and iterate the directory chain. 52 tests passed.
+
+Visit the only directory in a staged heap. Proxy skips directory decode, checks and iteration.
+
+```sh
+python3 -m bench.measure 'Create persistent heap directories' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.wal import WalWriter
+from pydb_vm.io_layer.snapshot import Snapshot
+db, wal, ix = scratch(), scratch(), scratch()
+w = WalWriter(wal.fileno())
+w.commit([(0, empty_page(0))])
+base = Snapshot(db.fileno(), wal.fileno(), ix.fileno(), w.end)
+
+from pydb_vm.io_layer.snapshot import Transaction
+stage, index = scratch(), scratch()
+tx = Transaction(base, stage.fileno(), index.fileno())
+
+from pydb_vm.io_layer.table import Heap, DIRECTORY, SPACE
+heap = Heap.create(tx)
+pass' 'next(heap.directories())' 'tx.read(heap.root)' -n 300 -g 1
+```
+
+```text
+Create persistent heap directories
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 3364.48 ns/op (range 3312.41–5695.53)
+ideal: 2606.31 ns/op (range 2495.25–4244.90)
+practical estimate (observed Q1): 3333.38 ns/op
+Practical / ideal throughput: 78.2%
+Current / practical throughput: 99.1%
+```

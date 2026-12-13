@@ -25,3 +25,23 @@ def directory_fields(page, number, tag, page_count):
     if free != END and not 0 <= free < page_count:
         raise ValueError("invalid heap free list")
     return link, free, count
+
+
+class Heap:
+    def __init__(self, view, root):
+        self.view, self.root = view, root
+
+    @classmethod
+    def create(cls, tx):
+        root = tx.allocate()
+        tx.write(root, directory_page(root, ROOT))
+        return cls(tx, root)
+
+    def directories(self):
+        number = self.root
+        while number != END:
+            page = self.view.read(number)
+            tag = ROOT if number == self.root else BRANCH
+            link, _, count = directory_fields(page, number, tag, self.view.page_count)
+            yield number, page, count
+            number = link

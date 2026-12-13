@@ -1,6 +1,18 @@
+from pydb_vm.database import Database
+from pydb_vm.io_layer.table import DIRECTORY, END, ROOT, Heap, directory_fields, directory_page
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
-from pydb_vm.io_layer.table import DIRECTORY, END, ROOT, directory_fields, directory_page
+
+class TableTests(unittest.TestCase):
+    def test_empty_root_reopens(self):
+        with TemporaryDirectory() as directory:
+            db = Database(Path(directory, "db"))
+            with db.transaction() as tx:
+                root = Heap.create(tx).root
+            with db.snapshot() as view:
+                self.assertEqual(next(Heap(view, root).directories())[2], 0)
 
 
 class DirectoryTests(unittest.TestCase):
