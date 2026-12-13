@@ -260,3 +260,27 @@ practical estimate (observed Q1): 12213.49 ns/op
 Practical / ideal throughput: 0.1%
 Current / practical throughput: 99.9%
 ```
+
+## 022 · Flush dirty frames before eviction
+
+Flush one modified page and refuse to write pinned dirty data. 27 tests passed.
+
+Repeated overwrite of a single 4 KiB frame. One raw pwrite skips pins, bookkeeping and retries.
+
+```sh
+python3 -m bench.measure 'Flush dirty frames before eviction' 'import tempfile,os; from pydb_vm.buffer.pool import BufferPool; f=tempfile.TemporaryFile(dir="."); fd=f.fileno(); f.truncate(4096); pool=BufferPool(fd,1)
+with pool.pin(0): pass
+with pool.pin(0,write=True) as page: page[-1]=42
+frame=pool.frames[0]' 'frame.dirty=True; pool.flush()' 'os.pwrite(fd,frame.data,0)' -n 1000 -g 1
+```
+
+```text
+Flush dirty frames before eviction
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 1548.88 ns/op (range 1464.11–1625.87)
+ideal: 732.27 ns/op (range 672.58–764.96)
+practical estimate (observed Q1): 1535.58 ns/op
+Practical / ideal throughput: 47.7%
+Current / practical throughput: 99.1%
+```

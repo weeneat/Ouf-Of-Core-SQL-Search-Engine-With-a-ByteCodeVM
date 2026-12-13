@@ -1,12 +1,13 @@
 from contextlib import contextmanager
 from dataclasses import dataclass
 
-from pydb_vm.io_layer.pager import read_page
+from pydb_vm.io_layer.pager import read_page, write_page
 
 
 @dataclass
 class Frame:
     data: bytearray
+    dirty: bool = False
     pins: int = 0
     previous: int = 0
     latest: int = 0
@@ -33,13 +34,27 @@ class BufferPool:
             raise BufferError("all buffer frames are pinned")
         return victim
 
+    def _flush(self, page_id):
+        frame = self.frames[page_id]
+        if frame.dirty:
+            if frame.pins:
+                raise BufferError("cannot flush a pinned dirty page")
+            write_page(self.fd, page_id, frame.data)
+            frame.dirty = False
+
+    def flush(self):
+        """Write dirty unpinned frames to the file; durability requires fsync."""
+        for page_id in self.frames:
+            self._flush(page_id)
+
     @contextmanager
-    def pin(self, page_id):
-        """Borrow a read-only page view for the duration of the context."""
+    def pin(self, page_id, *, write=False):
+        """Borrow a scoped page view. Request write access to mark the frame dirty."""
         if page_id not in self.frames:
             victim = self._victim() if len(self.frames) == self.capacity else None
             incoming = read_page(self.fd, page_id)
             if victim is not None:
+                self._flush(victim)
                 del self.frames[victim]
             self.frames[page_id] = Frame(incoming)
         frame = self.frames[page_id]
@@ -47,7 +62,10 @@ class BufferPool:
         frame.previous, frame.latest = frame.latest, self.clock
         frame.pins += 1
         try:
-            with memoryview(frame.data).toreadonly() as view:
-                yield view
+            if write:
+                frame.dirty = True
+            view = memoryview(frame.data)
+            with (view if write else view.toreadonly()) as borrowed:
+                yield borrowed
         finally:
             frame.pins -= 1

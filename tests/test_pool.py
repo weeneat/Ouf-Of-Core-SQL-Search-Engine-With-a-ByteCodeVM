@@ -1,7 +1,10 @@
+import tempfile
 import unittest
 from unittest.mock import patch
 
 from pydb_vm.buffer.pool import BufferPool
+from pydb_vm.io_layer.pager import read_page, write_page
+from pydb_vm.io_layer.page import empty_page
 
 
 class PoolTests(unittest.TestCase):
@@ -31,3 +34,19 @@ class PoolTests(unittest.TestCase):
         with self.assertRaises(OSError), pool.pin(4):
             pass
         self.assertEqual(set(pool.frames), {2, 3})
+
+    def test_dirty_eviction_and_explicit_flush(self):
+        with tempfile.TemporaryFile() as file:
+            fd = file.fileno()
+            for key in (0, 1):
+                write_page(fd, key, empty_page(key))
+            pool = BufferPool(fd, 1)
+            with pool.pin(0, write=True) as page:
+                page[-1] = 42
+                with self.assertRaises(BufferError):
+                    pool.flush()
+            with pool.pin(1, write=True) as page:
+                page[-1] = 99
+            self.assertEqual(read_page(fd, 0)[-1], 42)
+            pool.flush()
+            self.assertEqual(read_page(fd, 1)[-1], 99)
