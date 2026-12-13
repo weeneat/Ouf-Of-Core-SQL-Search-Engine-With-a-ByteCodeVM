@@ -65,3 +65,9 @@ class CorpusTests(unittest.TestCase):
 
         stats = {"scan": [[2], [10], [12]], "index": [[5], [2], [1]]}
         self.assertEqual(speedup(stats), 5)
+
+    def test_ingest_comparison_verifies_a_partial_batch(self):
+        from bench.ingest_perf import flat, indexed
+
+        self.assertGreater(flat(3, 256, 2), 0)
+        self.assertGreater(indexed(3, 256, 2), 0)

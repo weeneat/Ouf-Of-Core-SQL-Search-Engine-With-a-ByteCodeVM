@@ -3412,3 +3412,24 @@ practical estimate (observed Q1): 1048983.00 ns/op
 Practical / ideal throughput: 61.4%
 Current / practical throughput: 92.4%
 ```
+
+## 117 · Compare indexed ingestion with a synced flat file
+
+Generate, sync and verify identical bodies with and without database indexes. Check that both methods process a short final batch. 123 tests passed.
+
+Create and verify three 8 KiB logs in two batches, including temporary file setup and cleanup in the timed expressions. The flat proxy skips typed rows, index construction, WAL, locking, checkpoints and RSS sampling. It uses known offsets with one fsync per batch. Reproduce the separate full-size three-trial comparison with python3 -m bench.ingest_perf.
+
+```sh
+python3 -m bench.measure 'Compare indexed ingestion with a synced flat file' 'from bench.ingest_perf import flat,indexed' 'indexed(3,8192,2)' 'flat(3,8192,2)' -n 1 -g 2
+```
+
+```text
+Compare indexed ingestion with a synced flat file
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 2 groups × 1 × 1 ops per trial
+current: 19167538.99 ns/op (range 15861901.50–20061159.00)
+ideal: 1427011.52 ns/op (range 1329009.48–1602022.52)
+practical estimate (observed Q1): 17758088.00 ns/op
+Practical / ideal throughput: 8.0%
+Current / practical throughput: 92.6%
+```
