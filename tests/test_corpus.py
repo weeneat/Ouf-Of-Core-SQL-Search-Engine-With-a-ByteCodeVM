@@ -50,3 +50,12 @@ class CorpusTests(unittest.TestCase):
                 self.assertEqual(hits, query(db.path, sql, False)[0])
                 expected = [27, 28] if sql == RANGE else [32, 0]
                 self.assertEqual([hit[0] for hit in hits], expected)
+
+    def test_comparison_repeats(self):
+        from bench.corpus import populate
+        from bench.acceptance import compare, RANK
+
+        with tempfile.TemporaryDirectory() as folder:
+            db = Database(folder + "/db")
+            populate(db, 5, 256, 5)
+            self.assertEqual(len(compare(db.path, RANK, [0], 2)["fetch_ms"]), 2)

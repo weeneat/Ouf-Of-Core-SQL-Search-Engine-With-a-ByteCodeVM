@@ -3231,3 +3231,32 @@ practical estimate (observed Q1): 380556.76 ns/op
 Practical / ideal throughput: 3.9%
 Current / practical throughput: 97.0%
 ```
+
+## 111 · Measure forced and indexed queries with new pools
+
+Alternate scan and index order across repetitions. Time raw sequential reads and known-ID fetches as optimistic proxies. Fail on a wrong row, score or ordering. 117 tests passed.
+
+Scan 34 rows of 256 bytes for a two-timestamp result. A sequential file read skips decoding, dispatch, comparison and projection. Its 1 MiB buffer allocation can dominate small fixtures.
+
+```sh
+python3 -m bench.measure 'Measure forced and indexed queries with new pools' 'from tempfile import TemporaryDirectory
+from pydb_vm.database import Database
+from bench.corpus import populate
+from bench.acceptance import RANGE, RANK, query
+folder=TemporaryDirectory(dir=".")
+db=Database(folder.name+"/db")
+populate(db,34,256,17)
+path=db.path
+from bench.acceptance import sequential' 'query(path,RANGE,False)' 'sequential(path)' -n 20 -g 1
+```
+
+```text
+Measure forced and indexed queries with new pools
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 20 × 1 ops per trial
+current: 498031.10 ns/op (range 475190.40–709514.75)
+ideal: 41659.90 ns/op (range 39425.55–49986.50)
+practical estimate (observed Q1): 488142.85 ns/op
+Practical / ideal throughput: 8.5%
+Current / practical throughput: 98.0%
+```
