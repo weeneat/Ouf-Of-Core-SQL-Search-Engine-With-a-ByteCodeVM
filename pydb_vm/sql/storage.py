@@ -29,3 +29,32 @@ def _find(view, name):
             _validate(name, columns)
             return tuple(map(tuple, columns)), root, indexes
     return None
+
+
+class Table:
+    def __init__(self, view, columns, root, indexes):
+        self.view, self.columns = view, columns
+        self.heap, self.indexes = Heap(view, root), indexes
+
+    @classmethod
+    def create(cls, tx, name, columns):
+        _validate(name, columns)
+        if _find(tx, name) is not None:
+            raise ValueError(f"table {name} already exists")
+        with tx.mutation():
+            if not tx.page_count:
+                Heap.create(tx).append(b"SQL1")
+            root = Heap.create(tx).root
+            classes = {"int": BPlusTree, "text": TextIndex}
+            indexes = {key: classes[kind].create(tx).metadata
+                       for key, kind in columns if kind in classes}
+            entry = json.dumps((name, columns, root, indexes)).encode()
+            Heap(tx, 0).append(entry)
+            return cls(tx, tuple(columns), root, indexes)
+
+    @classmethod
+    def open(cls, view, name):
+        record = _find(view, name)
+        if record is None:
+            raise ValueError(f"unknown table {name}")
+        return cls(view, *record)

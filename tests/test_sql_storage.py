@@ -47,3 +47,18 @@ class SQLTables(unittest.TestCase):
             self.assertRaises(ValueError, _find, tx, "logs")
         for columns in [(), COLUMNS * 2, (("x", "bool"),), (("", "int"),)]:
             self.assertRaises(ValueError, _validate, "logs", columns)
+
+    def test_catalog_roundtrip(self):
+        from pydb_vm.sql.storage import Table
+
+        with self.db.transaction() as tx:
+            Table.create(tx, "logs", COLUMNS)
+            Table.create(tx, "other", (("x", "float"),))
+            self.assertRaises(ValueError, Table.create, tx, "logs", COLUMNS)
+        self.db.checkpoint()
+        with self.db.snapshot() as view:
+            self.assertRaises(ValueError, Table.open, view, "missing")
+            logs = Table.open(view, "logs")
+            self.assertEqual(logs.columns, COLUMNS)
+            self.assertEqual(logs.indexes.keys(), {"ts", "body"})
+            self.assertEqual(Table.open(view, "other").indexes, {})

@@ -2465,3 +2465,29 @@ practical estimate (observed Q1): 1415.19 ns/op
 Practical / ideal throughput: 28.6%
 Current / practical throughput: 99.8%
 ```
+
+## 085 · Create and reopen indexed SQL tables
+
+Reserve heap root zero for versioned catalog entries. Reopen two distinct schemas after checkpoint and check automatic integer and text index roots. 90 tests passed.
+
+Open the sole three-column table in a warm snapshot with eight frames. The proxy decodes the known metadata record and skips catalog navigation, validation and handle construction.
+
+```sh
+python3 -m bench.measure 'Create and reopen indexed SQL tables' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs"); import json; from pydb_vm.io_layer.table import Heap; raw=list(Heap(view,0).scan())[1][1]' 'Table.open(view,"logs")' 'json.loads(raw)' -n 200 -g 1
+```
+
+```text
+Create and reopen indexed SQL tables
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 200 × 1 ops per trial
+current: 31459.09 ns/op (range 30147.68–46102.34)
+ideal: 3379.12 ns/op (range 3290.08–6365.47)
+practical estimate (observed Q1): 30786.25 ns/op
+Practical / ideal throughput: 11.0%
+Current / practical throughput: 97.9%
+```
