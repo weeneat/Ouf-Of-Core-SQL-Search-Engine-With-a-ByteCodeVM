@@ -752,3 +752,40 @@ practical estimate (observed Q1): 2891.39 ns/op
 Practical / ideal throughput: 12.8%
 Current / practical throughput: 98.9%
 ```
+
+## 040 · Index a committed snapshot on disk
+
+Resolve page IDs against a fixed WAL prefix with a sparse temporary file. Check earlier views after later commits. 44 tests passed.
+
+One committed warm WAL page, 4 KiB. Proxy knows exact byte address.
+
+```sh
+python3 -m bench.measure 'Index a committed snapshot on disk' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.wal import WalWriter
+from pydb_vm.io_layer.snapshot import Snapshot
+db, wal, ix = scratch(), scratch(), scratch()
+w = WalWriter(wal.fileno())
+w.commit([(0, empty_page(0))])
+base = Snapshot(db.fileno(), wal.fileno(), ix.fileno(), w.end)
+pass' 'base.read(0)' 'bytearray(os.pread(wal.fileno(), 4096, 16))' -n 300 -g 1
+```
+
+```text
+Index a committed snapshot on disk
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 4910.82 ns/op (range 4563.43–5517.98)
+ideal: 1921.51 ns/op (range 1751.58–2345.82)
+practical estimate (observed Q1): 4661.56 ns/op
+Practical / ideal throughput: 41.2%
+Current / practical throughput: 94.9%
+```

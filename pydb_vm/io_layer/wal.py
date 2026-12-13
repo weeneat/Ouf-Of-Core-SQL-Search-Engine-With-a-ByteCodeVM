@@ -63,10 +63,13 @@ def read_frame_at(fd: int, offset: int):
     return decode_frame(header + tail), offset + PREFIX.size + size
 
 
-def committed_transactions(fd: int):
+def committed_transactions(fd: int, limit=None):
     """Yield (commit LSN, first-frame offset, end offset) for committed groups."""
     start = offset = previous_lsn = image_count = 0
-    while (item := read_frame_at(fd, offset)) is not None:
+    while limit is None or offset < limit:
+        item = read_frame_at(fd, offset)
+        if item is None or (limit is not None and item[1] > limit):
+            break
         (kind, lsn, number, payload), offset = item
         if lsn <= previous_lsn:
             raise ValueError("WAL LSNs must increase")
