@@ -63,9 +63,9 @@ def finish(program, schema, query, order):
 
 def compile_select(query, tables, *, indexes=True):
     terms = [p for p in query.predicates if p.op == "match"]
-    if query.join or len(terms) > 1:
+    if len(terms) > 1:
         raise ValueError("unsupported cursor combination")
-    schema = Schema(tables, query.table, match=bool(terms))
+    schema = Schema(tables, query.table, query.join[0] if query.join else None, bool(terms))
     predicates = [schema.bind(p) for p in query.predicates if p.op != "match"]
     order = (schema.resolve(query.order[0]), query.order[1]) if query.order else None
     if terms:
@@ -75,12 +75,25 @@ def compile_select(query, tables, *, indexes=True):
             raise ValueError("MATCH requires a text column in the first table")
         default = (schema.width, True)
         order = order or default
-        limit = query.limit if not predicates and order == default else None
+        limit = query.limit if not predicates and not query.join and order == default else None
         if limit is not None:
             order = None
         source = ("BM25_SCORE", 0, name, key, text, limit)
         rest = predicates
     else:
         source, rest = access(query.table, schema, predicates, indexes)
-    program = [source, *(("EVAL_PRED", 0, *p) for p in rest)]
+    outer = len(tables[query.table].columns)
+    program = [source, *(("EVAL_PRED", 0, *p) for p in rest if p[0] < outer)]
+    if query.join:
+        inner, a, b = query.join
+        left, right = sorted((schema.resolve(a), schema.resolve(b)))
+        if not left < outer <= right < schema.width:
+            raise ValueError("JOIN must link the two tables")
+        kind = schema.columns[right][2]
+        if schema.columns[left][2] != kind:
+            raise ValueError("join key types differ")
+        filters = [(i - outer, *test) for i, *test in rest if outer <= i < schema.width]
+        op = "INDEX_JOIN" if kind == "int" else "NESTED_LOOP"
+        program.append((op, 0, left, inner, right - outer, filters, bool(terms)))
+    program.extend(("EVAL_PRED", 0, *p) for p in rest if p[0] == schema.width)
     return finish(program, schema, query, order)

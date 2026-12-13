@@ -55,3 +55,21 @@ class CompilerTests(unittest.TestCase):
         code = compile_select(filtered, self.tables)
         self.assertIsNone(code[0][-1])
         self.assertEqual(list(run(code, self.tables)), [(2, 1.0)])
+
+    def test_pushdown_before_join(self):
+        from pydb_vm.sql.compiler import compile_select
+        from pydb_vm.vm.machine import run
+
+        self.tables["t"].scan = lambda: enumerate([(1, "skip"), (2, "ok")])
+        probes = []
+
+        def seek(key, low, high):
+            probes.append(low)
+            return enumerate([(low, 0.0), (low, 1.5)])
+
+        self.tables["u"].range = seek
+        query = parse("select t.id, weight from t join u on u.id=t.id "
+                      "where body='ok' and weight>1")
+        code = compile_select(query, self.tables)
+        self.assertEqual(list(run(code, self.tables)), [(2, 1.5)])
+        self.assertEqual(probes, [2])

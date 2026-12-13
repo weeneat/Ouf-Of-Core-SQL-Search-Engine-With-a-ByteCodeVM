@@ -2945,3 +2945,33 @@ practical estimate (observed Q1): 6654.91 ns/op
 Practical / ideal throughput: 1.0%
 Current / practical throughput: 98.6%
 ```
+
+## 103 · Push filters into both sides of a join
+
+Bind columns by table, handle reversed key order and prove that a rejected outer row causes no inner lookup. 109 tests passed.
+
+Compile one pre-parsed join with two filters. The proxy copies an existing instruction list and skips binding, join selection and predicate partitioning.
+
+```sh
+python3 -m bench.measure 'Push filters into both sides of a join' 'from pydb_vm.vm.machine import run
+from types import SimpleNamespace
+rows=[(i, i/2, "red" if i%8==0 else "blue") for i in range(32)]
+table=SimpleNamespace(columns=(("ts","int"),("cost","float"),("body","text")),scan=lambda:enumerate(rows))
+tables={"logs":table}
+from pydb_vm.sql.parser import parse
+from pydb_vm.sql.compiler import compile_select
+tables["meta"]=SimpleNamespace(columns=(("ts","int"),("n","int")))
+q=parse("select logs.ts,n from logs join meta on meta.ts=logs.ts where cost > 2 and n > 1")
+code=compile_select(q,tables)' 'compile_select(q,tables)' 'code.copy()' -n 500 -g 1
+```
+
+```text
+Push filters into both sides of a join
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 500 × 1 ops per trial
+current: 11551.17 ns/op (range 11329.28–12284.35)
+ideal: 60.78 ns/op (range 58.27–89.00)
+practical estimate (observed Q1): 11509.33 ns/op
+Practical / ideal throughput: 0.5%
+Current / practical throughput: 99.6%
+```
