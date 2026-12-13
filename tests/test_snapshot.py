@@ -48,3 +48,22 @@ class SnapshotTests(unittest.TestCase):
             path.write_bytes(empty_page(0))
             with Database(path).snapshot() as view:
                 self.assertEqual(view.read(0), empty_page(0))
+
+    def test_snapshot_spans_writer_and_abort_has_no_visible_pages(self):
+        with TemporaryDirectory() as directory:
+            database = Database(Path(directory, "data"))
+            with database.transaction() as tx:
+                self.assertEqual(tx.allocate(), 0)
+            with database.snapshot() as old:
+                with database.transaction() as tx:
+                    page = tx.read(0)
+                    page[-1] = 97
+                    tx.write(0, page)
+                    tx.allocate()
+                self.assertEqual((old.page_count, old.read(0)[-1]), (1, 0))
+            with self.assertRaises(ValueError), database.transaction() as tx:
+                tx.allocate()
+                raise ValueError("abort")
+            self.assertEqual(database.checkpoint(), 5)
+            with database.snapshot() as new:
+                self.assertEqual((new.page_count, new.read(0)[-1]), (2, 97))

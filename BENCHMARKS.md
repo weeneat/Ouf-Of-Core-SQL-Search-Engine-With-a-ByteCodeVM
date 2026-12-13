@@ -911,3 +911,45 @@ practical estimate (observed Q1): 174974.61 ns/op
 Practical / ideal throughput: 0.6%
 Current / practical throughput: 93.6%
 ```
+
+## 044 · Publish transactions under a single writer lock
+
+Use flock to serialize writers and protect the WAL boundary. Keep a reader open across a successful commit and a rollback. 48 tests passed.
+
+One checked named one-page transaction. Proxy syncs identical known final WAL bytes, skipping staging, checks and locking.
+
+```sh
+python3 -m bench.measure 'Publish transactions under a single writer lock' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.database import Database
+database = Database(path)
+path.write_bytes(empty_page(0))
+
+from pydb_vm.io_layer.wal import IMAGE, COMMIT, frame
+page=empty_page(0)
+after=bytearray(page)
+after[4:12]=(1).to_bytes(8,'"'"'little'"'"')
+raw=frame(IMAGE,1,0,after) + frame(COMMIT,2,1)
+lfile=database.log.open("w+b")
+logfd=lfile.fileno()
+os.ftruncate(logfd,0)' 'with database.transaction() as tx: tx.write(0, page)' 'os.pwrite(logfd, raw, 0); os.fsync(logfd)' -n 1 -g 12
+```
+
+```text
+Publish transactions under a single writer lock
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 12 groups × 1 × 1 ops per trial
+current: 1694838.25 ns/op (range 1617321.16–2815206.58)
+ideal: 673109.75 ns/op (range 596172.84–686386.75)
+practical estimate (observed Q1): 1676039.75 ns/op
+Practical / ideal throughput: 40.2%
+Current / practical throughput: 98.9%
+```
