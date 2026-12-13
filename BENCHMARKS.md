@@ -3374,3 +3374,41 @@ practical estimate (observed Q1): 84722788.01 ns/op
 Practical / ideal throughput: 4.8%
 Current / practical throughput: 93.5%
 ```
+
+## 116 · Honor scan hints on joins and disambiguate score columns
+
+Select the join algorithm from the emitted opcode. Use qualified names for stored scores and expose the ranking under unqualified score during MATCH. 122 tests passed.
+
+Nested-loop join over 32 rows and one inner key. The proxy filters the same outer scan by the known inner key, eliminating repeated inner scans and the second catalog binding.
+
+```sh
+python3 -m bench.measure 'Honor scan hints on joins and disambiguate score columns' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+    for i in range(32):
+        table.insert((i,0.5,"alert" if i%8==0 else "ok"))
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs")
+from pydb_vm.vm.machine import run
+tables={"logs":table}
+from pydb_vm.sql.engine import execute
+context.__exit__(None,None,None)
+db.checkpoint()
+list(execute(db,"create table meta(ts int)"))
+list(execute(db,"insert into meta values (2)"))
+db.checkpoint()
+q="select logs.ts from logs join meta on logs.ts=meta.ts"
+assert list(execute(db,q))==list(execute(db,q,indexes=False))' 'list(execute(db,q,indexes=False))' 'list(execute(db,"select ts from logs where ts=2",indexes=False))' -n 8 -g 1
+```
+
+```text
+Honor scan hints on joins and disambiguate score columns
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 8 × 1 ops per trial
+current: 1135201.50 ns/op (range 973159.87–2061567.50)
+ideal: 643645.75 ns/op (range 434382.00–800945.25)
+practical estimate (observed Q1): 1048983.00 ns/op
+Practical / ideal throughput: 61.4%
+Current / practical throughput: 92.4%
+```

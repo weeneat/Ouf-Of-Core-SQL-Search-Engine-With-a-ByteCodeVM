@@ -14,6 +14,8 @@ class Schema:
             self.columns.append((None, "score", "float"))
 
     def resolve(self, name):
+        if name == "score" and self.width < len(self.columns):
+            return self.width
         indexes = [i for i, (table, key, _) in enumerate(self.columns)
                    if name == key or (table and name == f"{table}.{key}")]
         if len(indexes) != 1:
@@ -96,7 +98,7 @@ def compile_select(query, tables, *, indexes=True):
         if schema.columns[left][2] != kind:
             raise ValueError("join key types differ")
         filters = [(i - outer, *test) for i, *test in rest if outer <= i < schema.width]
-        op = "INDEX_JOIN" if kind == "int" else "NESTED_LOOP"
+        op = "INDEX_JOIN" if indexes and kind == "int" else "NESTED_LOOP"
         program.append((op, 0, left, inner, right - outer, filters, bool(terms)))
     program.extend(("EVAL_PRED", 0, *p) for p in rest if p[0] == schema.width)
     return finish(program, schema, query, order)

@@ -74,3 +74,16 @@ class EngineTests(unittest.TestCase):
             self.assertIn(b"separate unstamped heap", result.stderr)
             self.assertEqual(self.db.path.read_bytes(), original)
             self.assertEqual(self.sql("select ts from logs where ts=2"), [(2,)])
+
+    def test_forced_join_scan_and_stored_score(self):
+        self.sql("create table scores(ts int, score int)")
+        self.sql("insert into scores values (2, 77)")
+        sql = ("select scores.score, score from logs join scores on scores.ts=logs.ts "
+               "where match(body,'test')")
+        stored, ranked = self.sql(sql)[0]
+        self.assertEqual(stored, 77)
+        self.assertIsInstance(ranked, float)
+        join = "select body from logs join scores on logs.ts=scores.ts"
+        full = list(execute(self.db, "explain " + join, indexes=False))
+        self.assertEqual(full[1][1], "NESTED_LOOP")
+        self.assertEqual(list(execute(self.db, join, indexes=False)), self.sql(join))
