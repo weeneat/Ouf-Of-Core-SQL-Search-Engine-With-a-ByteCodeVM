@@ -526,3 +526,33 @@ practical estimate (observed Q1): 27061.61 ns/op
 Practical / ideal throughput: 2.8%
 Current / practical throughput: 99.4%
 ```
+
+## 032 · Checkpoint durable pages before WAL replacement
+
+Sync the database, atomically install the synced LSN anchor and sync its directory. 38 tests passed.
+
+Checkpoint one committed 4 KiB image. Direct database write and fsync omit validation, WAL reads, the durable anchor, rename and directory sync.
+
+```sh
+python3 -m bench.measure 'Checkpoint durable pages before WAL replacement' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)
+d=tempfile.TemporaryDirectory(dir=".")
+path=d.name+"/wal"
+with open(path,"wb") as log: log.write(tx)
+db=tempfile.TemporaryFile(dir=d.name)
+target=db.fileno()' 'w.checkpoint(path,target)' 'os.pwrite(target,page,0); os.fsync(target)' -n 1 -g 5
+```
+
+```text
+Checkpoint durable pages before WAL replacement
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 5 groups × 1 × 1 ops per trial
+current: 2099073.40 ns/op (range 2028141.00–2194104.20)
+ideal: 650136.80 ns/op (range 628398.00–675348.41)
+practical estimate (observed Q1): 2068414.00 ns/op
+Practical / ideal throughput: 31.4%
+Current / practical throughput: 98.5%
+```

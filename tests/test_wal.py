@@ -2,11 +2,12 @@ import os
 import tempfile
 import unittest
 from unittest.mock import patch
+from pathlib import Path
 
 from pydb_vm.io_layer.page import empty_page
 from pydb_vm.io_layer.wal import COMMIT, IMAGE, decode_frame, frame, read_frame_at
 from pydb_vm.io_layer.wal import committed_transactions
-from pydb_vm.io_layer.wal import WalWriter, _pwrite_all, replay
+from pydb_vm.io_layer.wal import WalWriter, _pwrite_all, checkpoint, replay
 
 
 def page_image(lsn, page_id):
@@ -111,3 +112,18 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(replay(fd, db.fileno()), 3)
                 self.assertEqual(os.fstat(db.fileno()).st_size, 8192)
                 self.assertEqual(os.pread(db.fileno(), 8, 4100), (2).to_bytes(8, "little"))
+
+    def test_checkpoint_preserves_lsn_and_durable_pages(self):
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryFile() as db:
+            path = Path(directory, "redo")
+            with path.open("w+b") as wal:
+                self.assertEqual(WalWriter(wal.fileno()).commit([(0, empty_page(0))]), 2)
+            with patch("os.fsync", side_effect=OSError("sync failed")):
+                with self.assertRaises(OSError):
+                    checkpoint(path, db.fileno())
+            self.assertGreater(path.stat().st_size, 4096)
+            self.assertEqual(checkpoint(path, db.fileno()), 2)
+            self.assertEqual(path.read_bytes(), frame(COMMIT, 2, 0))
+            with path.open("r+b") as wal:
+                self.assertEqual(WalWriter(wal.fileno()).commit([(0, empty_page(0))]), 4)
+            self.assertEqual(os.pread(db.fileno(), 8, 4), (1).to_bytes(8, "little"))

@@ -1,5 +1,7 @@
 """Checksummed page-image and commit records for the write-ahead log."""
 import os
+import tempfile
+from pathlib import Path
 from struct import Struct
 from zlib import crc32
 
@@ -133,3 +135,26 @@ def replay(wal_fd, db_fd):
             if kind == IMAGE:
                 write_page(db_fd, page_id, image)
     return last_lsn
+
+
+def checkpoint(wal_path, db_fd):
+    """Sync redo images, then replace the WAL. Close old writers and hold the lock."""
+    path = Path(wal_path)
+    with path.open("rb") as wal:
+        lsn = replay(wal.fileno(), db_fd)
+    os.fsync(db_fd)
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as anchor:
+            temporary = Path(anchor.name)
+            try:
+                if lsn:
+                    _pwrite_all(anchor.fileno(), frame(COMMIT, lsn, 0), 0)
+                os.fsync(anchor.fileno())
+                os.replace(temporary, path)
+                os.fsync(directory)
+            finally:
+                temporary.unlink(missing_ok=True)
+    finally:
+        os.close(directory)
+    return lsn
