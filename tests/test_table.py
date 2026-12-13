@@ -45,3 +45,15 @@ class DirectoryTests(unittest.TestCase):
                 raise ValueError("abort")
             with db.snapshot() as view:
                 self.assertEqual(list(Heap(view, root).scan()), [(rid, b"\x00OVF1")])
+
+    def test_overflow_snapshot_reopens_with_exact_binary_payload(self):
+        with TemporaryDirectory() as directory:
+            db = Database(Path(directory, "db"))
+            data = bytes(range(256)) * 40
+            with db.transaction() as tx:
+                heap = Heap.create(tx)
+                rid = heap.append(data)
+                root = heap.root
+            db.checkpoint()
+            with db.snapshot() as view:
+                self.assertEqual(list(Heap(view, root).scan()), [(rid, data)])

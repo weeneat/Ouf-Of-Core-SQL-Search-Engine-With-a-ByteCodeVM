@@ -1172,3 +1172,53 @@ practical estimate (observed Q1): 19410.04 ns/op
 Practical / ideal throughput: 3.7%
 Current / practical throughput: 96.5%
 ```
+
+## 051 · Round trip long rows across overflow pages
+
+Chain the bytes of a long row and recover the exact original binary payload. 55 tests passed.
+
+Copy 9,000 bytes from three chunks. Proxy joins prelocated in-memory slices, skipping reads and visibility checks.
+
+```sh
+python3 -m bench.measure 'Round trip long rows across overflow pages' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.wal import WalWriter
+from pydb_vm.io_layer.snapshot import Snapshot
+db, wal, ix = scratch(), scratch(), scratch()
+w = WalWriter(wal.fileno())
+w.commit([(0, empty_page(0))])
+base = Snapshot(db.fileno(), wal.fileno(), ix.fileno(), w.end)
+
+from pydb_vm.io_layer.snapshot import Transaction
+stage, index = scratch(), scratch()
+tx = Transaction(base, stage.fileno(), index.fileno())
+
+from pydb_vm.io_layer.table import Heap, DIRECTORY, SPACE
+heap = Heap.create(tx)
+
+from pydb_vm.io_layer.heap_row import row_at
+from pydb_vm.io_layer.overflow import CAPACITY
+payload=b"z"*9000
+rid=heap.append(payload)
+slices=[memoryview(payload)[i:i+CAPACITY] for i in range(0,len(payload),CAPACITY)]
+pass' 'row_at(tx,tx.read(rid[0]),rid[1])' 'b'"'"''"'"'.join(slices)' -n 300 -g 1
+```
+
+```text
+Round trip long rows across overflow pages
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 20736.79 ns/op (range 19159.86–32481.15)
+ideal: 273.71 ns/op (range 245.52–425.78)
+practical estimate (observed Q1): 20045.30 ns/op
+Practical / ideal throughput: 1.4%
+Current / practical throughput: 96.7%
+```

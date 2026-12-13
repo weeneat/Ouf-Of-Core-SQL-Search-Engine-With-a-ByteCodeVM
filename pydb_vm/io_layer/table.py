@@ -1,8 +1,8 @@
 """A table heap with a persistent directory of data pages and free byte counts."""
 from struct import Struct
 
-from .heap_row import INLINE, VERSION, put, row_at
-from .overflow import END
+from .heap_row import INLINE, POINTER, REFERENCE, VERSION, put, row_at
+from .overflow import CAPACITY, END, overflow_page
 from .page import PAGE_HEADER, PAGE_SIZE, SLOT, read_page_header
 
 DIRECTORY = Struct("<IQ4sQQH")  # identity, LSN, kind, next directory, free list, entries
@@ -79,9 +79,20 @@ class Heap:
         return number, slot
 
     def append(self, payload):
-        if len(payload) > PAGE_SIZE - PAGE_HEADER.size - SLOT.size - VERSION.size:
-            raise ValueError("payload exceeds inline capacity")
-        return self._store_entry(INLINE, VERSION.pack(self.view.txid, 0) + payload)
+        with self.view.mutation():
+            stamp = VERSION.pack(self.view.txid, 0)
+            if len(payload) <= PAGE_SIZE - PAGE_HEADER.size - SLOT.size - VERSION.size:
+                return self._store_entry(INLINE, stamp + payload)
+            first = current = self._reserve_chunk()
+            for pos in range(0, len(payload), CAPACITY):
+                part = memoryview(payload)[pos:pos + CAPACITY]
+                following = self._reserve_chunk() if pos + len(part) < len(payload) else None
+                self.view.write(current, overflow_page(current, following, part))
+                current = following
+            return self._store_entry(POINTER, stamp + REFERENCE.pack(first, len(payload)))
+
+    def _reserve_chunk(self):
+        return self.view.allocate()
 
     def scan(self):
         """Yield ((page ID, slot), payload) for rows visible to this view."""

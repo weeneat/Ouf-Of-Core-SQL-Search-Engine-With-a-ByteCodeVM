@@ -1,4 +1,5 @@
 """Read a fixed committed WAL prefix over checkpointed database pages."""
+from contextlib import contextmanager
 import os
 
 from .page import PAGE_SIZE, empty_page
@@ -78,3 +79,11 @@ class Transaction:
         for pos in range(0, self.end, PAGE_SIZE):
             page = _pread(self._stage, PAGE_SIZE, pos)
             yield int.from_bytes(page[:4], "little"), page
+
+    @contextmanager
+    def mutation(self):
+        try:
+            yield
+        except BaseException:
+            self.failed = True
+            raise
