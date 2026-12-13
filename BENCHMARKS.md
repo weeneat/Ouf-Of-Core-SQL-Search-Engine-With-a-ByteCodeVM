@@ -2840,3 +2840,24 @@ practical estimate (observed Q1): 32374609.00 ns/op
 Practical / ideal throughput: 2.5%
 Current / practical throughput: 99.5%
 ```
+
+## 099 · Use bounded heaps for small ordered limits
+
+Compare stable top-K and external ordering to a reference sort across limits from zero to beyond platform size. Verify early cleanup for a spilled LIMIT query. 105 tests passed.
+
+Select ten descending rows with ties from 256 warm pairs. The proxy gathers the known ten winners by position, omitting the scan, comparisons, tie handling and heap operations.
+
+```sh
+python3 -m bench.measure 'Use bounded heaps for small ordered limits' 'from pydb_vm.vm import sort; from operator import itemgetter; key=itemgetter(0); rows=[(i*13%41,i) for i in range(256)]; winners=sorted(rows,key=key,reverse=True)[:10]' 'list(sort.ordered(iter(rows),0,True,10))' '[rows[i] for _,i in winners]' -n 250 -g 1
+```
+
+```text
+Use bounded heaps for small ordered limits
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 250 × 1 ops per trial
+current: 22439.06 ns/op (range 21587.80–25789.82)
+ideal: 350.07 ns/op (range 309.58–700.84)
+practical estimate (observed Q1): 22086.93 ns/op
+Practical / ideal throughput: 1.6%
+Current / practical throughput: 98.4%
+```

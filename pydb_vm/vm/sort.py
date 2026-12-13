@@ -1,9 +1,11 @@
 """Stable ORDER BY for flat SQL tuples, with a bounded merge fan-in."""
-from contextlib import ExitStack
-from heapq import merge
+from contextlib import ExitStack, closing
+from heapq import merge, nlargest, nsmallest
+from itertools import islice
 import json
+from operator import itemgetter
 from pathlib import Path
-from sys import getsizeof
+from sys import getsizeof, maxsize
 from tempfile import TemporaryDirectory
 
 
@@ -70,3 +72,21 @@ def _external(rows, key, descending, directory):
             count += 1
             batch.clear()
         yield from _passes(root, count, key, descending)
+
+
+def ordered(rows, column, descending, limit, *, directory=None):
+    """Yield stable ORDER BY results, holding at most 16 winners for small limits."""
+    key = itemgetter(column)
+    if limit is not None:
+        if limit < 0:
+            raise ValueError("negative sort limit")
+        if limit == 0:
+            return
+        if limit <= 16:
+            select = nlargest if descending else nsmallest
+            yield from select(limit, iter(rows), key=key)
+            return
+        if limit > maxsize:
+            limit = None
+    with closing(_external(rows, key, descending, directory)) as stream:
+        yield from islice(stream, limit)

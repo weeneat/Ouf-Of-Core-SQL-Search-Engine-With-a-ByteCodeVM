@@ -44,3 +44,19 @@ class SortTests(unittest.TestCase):
             complete = sort._external(iter(rows), self.key, False, self.root)
             self.assertEqual(list(complete), sorted(rows, key=self.key))
             self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_limits(self):
+        from unittest.mock import patch
+
+        rows = [(i, i % 3) for i in range(50)]
+        for descending in (True, False):
+            expected = sorted(rows, key=itemgetter(1), reverse=descending)
+            for n in (0, 1, 8, 16, 17, 999, 2**80, None):
+                result = sort.ordered(iter(rows), 1, descending, n)
+                self.assertEqual(list(result), expected[:n])
+            with patch.object(sort, "RUN_BYTES", 1):
+                result = sort.ordered(iter(rows), 1, descending, 17, directory=self.root)
+                self.assertEqual(list(result), expected[:17])
+                self.assertEqual(list(self.root.iterdir()), [])
+        self.assertRaises(ValueError, list, sort.ordered([], 0, False, -1))
+        self.assertEqual(list(sort.ordered([], 0, False, None)), [])
