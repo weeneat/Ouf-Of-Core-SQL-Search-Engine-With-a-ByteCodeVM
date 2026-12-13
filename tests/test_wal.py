@@ -3,6 +3,7 @@ import tempfile
 import unittest
 
 from pydb_vm.io_layer.wal import COMMIT, IMAGE, decode_frame, frame, read_frame_at
+from pydb_vm.io_layer.wal import committed_transactions
 
 
 class FrameTests(unittest.TestCase):
@@ -33,3 +34,21 @@ class PositionalReadTests(unittest.TestCase):
             for size in (len(raw) - 1, 16, 15, 0):
                 os.ftruncate(fd, size)
                 self.assertIsNone(read_frame_at(fd, 0))
+
+
+class TransactionTests(unittest.TestCase):
+    def test_only_complete_groups_are_visible(self):
+        first = frame(IMAGE, 1, 0, bytes(4096)) + frame(COMMIT, 2, 1)
+        second = frame(IMAGE, 3, 2, bytes(4096))
+        commit = frame(COMMIT, 4, 1)
+        with tempfile.TemporaryFile() as file:
+            fd = file.fileno()
+            os.pwrite(fd, first + second + commit[:-1], 0)
+            self.assertEqual(list(committed_transactions(fd)), [(2, 0, len(first))])
+            os.pwrite(fd, commit, len(first + second))
+            end = len(first + second + commit)
+            self.assertEqual(list(committed_transactions(fd))[-1], (4, len(first), end))
+            for bad_commit in (frame(COMMIT, 3, 1), frame(COMMIT, 4, 9)):
+                os.pwrite(fd, bad_commit, len(first + second))
+                with self.assertRaises(ValueError):
+                    list(committed_transactions(fd))

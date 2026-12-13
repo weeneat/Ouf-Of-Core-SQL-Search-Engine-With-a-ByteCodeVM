@@ -413,3 +413,31 @@ practical estimate (observed Q1): 5884.47 ns/op
 Practical / ideal throughput: 11.0%
 Current / practical throughput: 98.9%
 ```
+
+## 028 · Identify committed WAL boundaries
+
+Verify increasing LSNs and page counts. Hide the final incomplete group. 33 tests passed.
+
+Scan one image and marker. A single warm read of all 4,136 bytes skips CRC and transaction validation.
+
+```sh
+python3 -m bench.measure 'Identify committed WAL boundaries' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)
+f=tempfile.TemporaryFile(dir=".")
+fd=f.fileno()
+os.pwrite(fd,tx,0)' 'list(w.committed_transactions(fd))' 'os.pread(fd,4136,0)' -n 300 -g 1
+```
+
+```text
+Identify committed WAL boundaries
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 12915.60 ns/op (range 12706.31–15981.08)
+ideal: 700.74 ns/op (range 671.70–792.16)
+practical estimate (observed Q1): 12786.64 ns/op
+Practical / ideal throughput: 5.5%
+Current / practical throughput: 99.0%
+```

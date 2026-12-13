@@ -5,7 +5,7 @@ from zlib import crc32
 
 from .page import PAGE_SIZE
 
-PREFIX = Struct("<4sQI")  # kind, transaction LSN, page number or commit page count
+PREFIX = Struct("<4sQI")  # kind, monotonically increasing record LSN, page number or commit page count
 CHECKSUM = Struct("<I")
 IMAGE, COMMIT = b"IMG1", b"CMT1"
 
@@ -56,3 +56,20 @@ def read_frame_at(fd: int, offset: int):
     if len(tail) < size:
         return None
     return decode_frame(header + tail), offset + PREFIX.size + size
+
+
+def committed_transactions(fd: int):
+    """Yield (commit LSN, first-frame offset, end offset) for committed groups."""
+    start = offset = previous_lsn = image_count = 0
+    while (item := read_frame_at(fd, offset)) is not None:
+        (kind, lsn, number, _), offset = item
+        if lsn <= previous_lsn:
+            raise ValueError("WAL LSNs must increase")
+        previous_lsn = lsn
+        if kind == IMAGE:
+            image_count += 1
+        else:
+            if number != image_count:
+                raise ValueError("WAL commit page count mismatch")
+            yield lsn, start, offset
+            start, image_count = offset, 0
