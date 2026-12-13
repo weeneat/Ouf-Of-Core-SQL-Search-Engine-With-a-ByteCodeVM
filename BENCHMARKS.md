@@ -1559,3 +1559,42 @@ practical estimate (observed Q1): 32558.00 ns/op
 Practical / ideal throughput: 22.2%
 Current / practical throughput: 98.1%
 ```
+
+## 060 · Seek duplicate keys across linked leaves
+
+Navigate by the smallest key and record ID of each child. Check duplicate-key lookups, misses and inclusive ranges across two leaves. 64 tests passed.
+
+Find both record IDs for key 5 across two leaves under one branch. The proxy extracts the same two IDs from known slots in resident frames, skipping page reads, descent and link checks.
+
+```sh
+python3 -m bench.measure 'Seek duplicate keys across linked leaves' 'from pydb_vm.index.node import Node, HEADER, LEAF, BRANCH, ITEM, MAX_FANOUT
+import os
+from tempfile import TemporaryFile
+from functools import partial
+from types import SimpleNamespace
+from pydb_vm.index.btree import BPlusTree, META
+from pydb_vm.io_layer.pager import allocate_page, read_page, write_page
+file = TemporaryFile(dir=".")
+fd = file.fileno()
+pages = SimpleNamespace(allocate=partial(allocate_page, fd),
+    read=partial(read_page, fd), write=partial(write_page, fd))
+t = BPlusTree.create(pages, 3)
+left, right = pages.allocate(), pages.allocate()
+t._save(left, Node(LEAF, [(2, 1), (5, 2)], next=right))
+t._save(right, Node(LEAF, [(5, 8), (9, 3)], prev=left))
+t._save(t.root, Node(BRANCH, [(2, 1, left), (5, 8, right)]))
+layout = ITEM[LEAF]
+hits = [(pages.read(left), HEADER.size + layout.size), (pages.read(right), HEADER.size)]
+assert list(t.lookup(5)) == [layout.unpack_from(buf, off)[1] for buf, off in hits]' 'list(t.lookup(5))' '[layout.unpack_from(buf, off)[1] for buf, off in hits]' -n 256 -g 1
+```
+
+```text
+Seek duplicate keys across linked leaves
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 256 × 1 ops per trial
+current: 19504.70 ns/op (range 18220.00–20745.16)
+ideal: 313.90 ns/op (range 292.90–315.85)
+practical estimate (observed Q1): 18839.05 ns/op
+Practical / ideal throughput: 1.7%
+Current / practical throughput: 96.6%
+```

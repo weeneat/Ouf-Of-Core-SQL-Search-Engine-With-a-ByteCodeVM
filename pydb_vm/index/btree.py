@@ -1,4 +1,5 @@
 """A page-backed B+ tree. Keep its metadata page ID in the database catalog."""
+from bisect import bisect_left, bisect_right
 from struct import Struct
 
 from pydb_vm.io_layer.page import PAGE_SIZE
@@ -34,3 +35,39 @@ class BPlusTree:
 
     def _save(self, page_id, node):
         self.pages.write(page_id, node.encode(page_id))
+
+    def _locate(self, pair):
+        page_id = self.root
+        path = []
+        seen = set()
+        while page_id not in seen:
+            node = self._read(page_id)
+            if node.kind == LEAF:
+                return path, page_id, node
+            seen.add(page_id)
+            pos = max(0, bisect_right(node.items, pair, key=lambda entry: entry[:2]) - 1)
+            path.append((page_id, node, pos))
+            page_id = node.items[pos][2]
+        raise ValueError("cycle in B+ tree branches")
+
+    def scan(self, low, high):
+        """Yield (key, record ID) pairs for an inclusive key range."""
+        if low > high:
+            return
+        _, page_id, node = self._locate((low, 0))
+        pos = bisect_left(node.items, (low, 0))
+        while True:
+            for entry in node.items[pos:]:
+                if entry[0] > high:
+                    return
+                yield entry
+            if not node.next:
+                return
+            previous, page_id, last = page_id, node.next, node.items[-1]
+            node = self._read(page_id)
+            if node.kind != LEAF or node.prev != previous or not node.items or node.items[0] <= last:
+                raise ValueError("invalid link between index leaves")
+            pos = 0
+
+    def lookup(self, key):
+        return (record_id for _, record_id in self.scan(key, key))

@@ -37,3 +37,13 @@ class TreeTests(unittest.TestCase):
     def test_reopen_by_metadata_id(self):
         tree = BPlusTree(self.pages, self.tree.metadata)
         self.assertEqual((tree.capacity, tree._read(tree.root)), (3, Node(LEAF, [])))
+
+    def test_range_and_duplicate_lookup_cross_leaves(self):
+        t = self.tree
+        left, right = self.pages.allocate(), self.pages.allocate()
+        t._save(left, Node(LEAF, [(2, 1), (5, 2)], next=right))
+        t._save(right, Node(LEAF, [(5, 8), (9, 3)], prev=left))
+        t._save(t.root, Node(BRANCH, [(2, 1, left), (5, 8, right)]))
+        self.assertEqual(list(t.scan(3, 8)), [(5, 2), (5, 8)])
+        self.assertEqual(list(t.lookup(5)), [2, 8])
+        self.assertEqual(list(t.lookup(1)), [])
