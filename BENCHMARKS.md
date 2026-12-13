@@ -2444,3 +2444,24 @@ practical estimate (observed Q1): 1268.14 ns/op
 Practical / ideal throughput: 16.6%
 Current / practical throughput: 58.9%
 ```
+
+## 084 · Validate SQL catalog entries
+
+Reject empty or duplicate columns, unsupported types, invalid identifiers and unrelated heaps without the SQL signature. 89 tests passed.
+
+Validate a table name and three warm columns. The proxy counts distinct names and skips identifier and type checks.
+
+```sh
+python3 -m bench.measure 'Validate SQL catalog entries' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import _validate' '_validate("logs",cols)' 'len(set(c for c,_ in cols))' -n 1000 -g 1
+```
+
+```text
+Validate SQL catalog entries
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 1418.72 ns/op (range 1408.37–1479.48)
+ideal: 404.82 ns/op (range 392.73–416.52)
+practical estimate (observed Q1): 1415.19 ns/op
+Practical / ideal throughput: 28.6%
+Current / practical throughput: 99.8%
+```

@@ -28,3 +28,22 @@ class SQLRows(unittest.TestCase):
         for bad in [raw + b"x", raw[:-1] + b"\xff", struct.pack("<qdI", 0, float("nan"), 0)]:
             with self.assertRaises(ValueError):
                 decode(COLUMNS, bad)
+
+
+class SQLTables(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pydb_vm.database import Database
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.db = Database(folder.name + "/db", pool_capacity=2)
+
+    def test_bad_catalog(self):
+        from pydb_vm.sql.storage import Heap, _find, _validate
+
+        with self.db.transaction() as tx:
+            Heap.create(tx)
+            self.assertRaises(ValueError, _find, tx, "logs")
+        for columns in [(), COLUMNS * 2, (("x", "bool"),), (("", "int"),)]:
+            self.assertRaises(ValueError, _validate, "logs", columns)
