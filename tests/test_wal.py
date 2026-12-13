@@ -7,7 +7,7 @@ from pathlib import Path
 from pydb_vm.io_layer.page import empty_page
 from pydb_vm.io_layer.wal import COMMIT, IMAGE, decode_frame, frame, read_frame_at
 from pydb_vm.io_layer.wal import committed_transactions
-from pydb_vm.io_layer.wal import WalWriter, _pwrite_all, checkpoint, replay
+from pydb_vm.io_layer.wal import WalWriter, _pwrite_all, checkpoint, open_wal, replay
 
 
 def page_image(lsn, page_id):
@@ -127,3 +127,17 @@ class ReplayTests(unittest.TestCase):
             with path.open("r+b") as wal:
                 self.assertEqual(WalWriter(wal.fileno()).commit([(0, empty_page(0))]), 4)
             self.assertEqual(os.pread(db.fileno(), 8, 4), (1).to_bytes(8, "little"))
+
+
+class OpenWalTests(unittest.TestCase):
+    def test_reopens_and_closes_writer_after_exception(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, "redo")
+            with self.assertRaisesRegex(RuntimeError, "caller"):
+                with open_wal(path) as writer:
+                    self.assertEqual(writer.commit([(0, empty_page(0))]), 2)
+                    raise RuntimeError("caller")
+            with self.assertRaises(OSError):
+                os.fstat(writer.fd)
+            with open_wal(path) as writer:
+                self.assertEqual(writer.commit([(0, empty_page(0))]), 4)

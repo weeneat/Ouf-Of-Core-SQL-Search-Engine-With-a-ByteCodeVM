@@ -556,3 +556,33 @@ practical estimate (observed Q1): 2068414.00 ns/op
 Practical / ideal throughput: 31.4%
 Current / practical throughput: 98.5%
 ```
+
+## 033 · Persist the WAL name when opening a writer
+
+Open the log and sync its directory before yielding the writer. 39 tests passed.
+
+Existing one-image WAL. The proxy opens and closes the same named file, skipping parent directory fsync and committed-prefix validation.
+
+```sh
+python3 -m bench.measure 'Persist the WAL name when opening a writer' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)
+d=tempfile.TemporaryDirectory(dir=".")
+path=d.name+"/wal"
+with open(path,"wb") as log: log.write(tx)
+db=tempfile.TemporaryFile(dir=d.name)
+target=db.fileno()' 'with w.open_wal(path): pass' 'with open(path,"r+b"): pass' -n 25 -g 1
+```
+
+```text
+Persist the WAL name when opening a writer
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 25 × 1 ops per trial
+current: 99522.80 ns/op (range 94203.00–138127.40)
+ideal: 9253.28 ns/op (range 8866.84–16043.12)
+practical estimate (observed Q1): 97578.88 ns/op
+Practical / ideal throughput: 9.5%
+Current / practical throughput: 98.0%
+```

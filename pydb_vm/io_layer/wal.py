@@ -1,5 +1,6 @@
 """Checksummed page-image and commit records for the write-ahead log."""
 import os
+from contextlib import contextmanager
 import tempfile
 from pathlib import Path
 from struct import Struct
@@ -158,3 +159,19 @@ def checkpoint(wal_path, db_fd):
     finally:
         os.close(directory)
     return lsn
+
+
+@contextmanager
+def open_wal(path):
+    """Open a positional writer and persist the name under the caller's writer lock."""
+    path = Path(path)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+        yield WalWriter(fd)
+    finally:
+        os.close(fd)
