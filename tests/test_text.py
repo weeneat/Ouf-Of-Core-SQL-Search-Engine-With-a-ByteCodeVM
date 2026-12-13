@@ -29,3 +29,18 @@ class DiskTextTests(unittest.TestCase):
     def test_open_empty_index(self):
         with self.db.snapshot() as view:
             self.assertEqual(TextIndex(view, self.root).doc_count, 0)
+
+    def test_exact_terms_and_overflow_under_hash_collisions(self):
+        from unittest.mock import patch
+        with patch("pydb_vm.index.text.blake2b") as digest:
+            digest.return_value.digest.return_value = bytes(8)
+            with self.db.transaction() as tx:
+                index = TextIndex(tx, self.root)
+                self.assertEqual(index._resolve("alpha", True), 0)
+                self.assertEqual(index._resolve("β" * 3000, True), 1)
+                self.assertEqual(index._resolve("alpha", True), 0)
+                index._save_totals()
+            with self.db.snapshot() as view:
+                index = TextIndex(view, self.root)
+                self.assertEqual(index._resolve("β" * 3000), 1)
+                self.assertIsNone(index._resolve("missing"))

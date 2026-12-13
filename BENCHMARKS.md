@@ -1971,3 +1971,45 @@ practical estimate (observed Q1): 18448.65 ns/op
 Practical / ideal throughput: 25.9%
 Current / practical throughput: 71.9%
 ```
+
+## 069 · Resolve exact terms through a persistent dictionary
+
+Search a hash bucket by key and compare the original UTF-8 bytes. Force a collision between a short word and a 6,000-byte term stored on overflow pages. 74 tests passed.
+
+Find one existing three-byte term on a warm checkpointed snapshot. The proxy compares the same bytes at a known in-memory entry, skipping hashing, tree descent, heap fetch and visibility checks.
+
+```sh
+python3 -m bench.measure 'Resolve exact terms through a persistent dictionary' 'import tempfile
+from pathlib import Path
+from pydb_vm.database import Database
+from pydb_vm.index.text import TextIndex, META
+folder = tempfile.TemporaryDirectory(dir=".")
+path = Path(folder.name)
+db = Database(path / "docs")
+docs = [(9, "coffee milk"), (5, "tea coffee"), (3, "tea tea")]
+with db.transaction() as tx:
+    idx = TextIndex.create(tx)
+    root = idx.metadata
+    idx._resolve("tea", True)
+    idx._save_totals()
+db.checkpoint()
+from pydb_vm.io_layer.snapshot import Snapshot
+data = db.path.open("rb")
+wal = db.log.open("rb")
+offsets = tempfile.TemporaryFile(dir=folder.name)
+snap = Snapshot(data.fileno(), wal.fileno(), offsets.fileno(), db.log.stat().st_size, db.pool)
+idx = TextIndex(snap, root)
+entry = bytes(4) + b"tea"
+assert idx._resolve("tea") == int.from_bytes(entry[:4], "little")' 'idx._resolve("tea")' 'int.from_bytes(entry[:4], "little") if entry[4:] == b"tea" else None' -n 128 -g 1
+```
+
+```text
+Resolve exact terms through a persistent dictionary
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 128 × 1 ops per trial
+current: 22859.13 ns/op (range 19249.49–29548.36)
+ideal: 343.70 ns/op (range 231.40–393.83)
+practical estimate (observed Q1): 21132.46 ns/op
+Practical / ideal throughput: 1.6%
+Current / practical throughput: 92.4%
+```
