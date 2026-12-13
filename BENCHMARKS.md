@@ -1011,3 +1011,26 @@ practical estimate (observed Q1): 4038.92 ns/op
 Practical / ideal throughput: 15.6%
 Current / practical throughput: 94.8%
 ```
+
+## 047 · Validate heap directory links
+
+Reject malformed directory headers and invalid forward links. 51 tests passed.
+
+One in-memory root directory header. Proxy only decodes fixed fields.
+
+```sh
+python3 -m bench.measure 'Validate heap directory links' 'from pydb_vm.io_layer.table import ROOT, DIRECTORY, directory_fields, directory_page
+page=directory_page(1,ROOT)
+pass' 'directory_fields(page,1,ROOT,3)' 'DIRECTORY.unpack_from(page)' -n 300 -g 1
+```
+
+```text
+Validate heap directory links
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 459.06 ns/op (range 399.94–681.89)
+ideal: 172.66 ns/op (range 167.01–333.82)
+practical estimate (observed Q1): 416.45 ns/op
+Practical / ideal throughput: 41.5%
+Current / practical throughput: 90.7%
+```
