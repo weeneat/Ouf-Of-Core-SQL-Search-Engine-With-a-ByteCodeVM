@@ -1909,3 +1909,26 @@ practical estimate (observed Q1): 67545.20 ns/op
 Practical / ideal throughput: 0.9%
 Current / practical throughput: 97.5%
 ```
+
+## 067 · Tokenize Unicode words and score BM25 terms
+
+Case-fold runs of Unicode letters and digits. Test repeated terms, punctuation and a hand-computed term score using k1 = 1.2 and b = 0.75. 72 tests passed.
+
+Tokenize a warm string of 64 lowercase ASCII words. The proxy splits whitespace on this input and omits punctuation handling and Unicode case folding. Both allocate the output list.
+
+```sh
+python3 -m bench.measure 'Tokenize Unicode words and score BM25 terms' 'from pydb_vm.index.bm25 import tokens
+text = "tea coffee tea strong " * 16
+assert list(tokens(text)) == text.split()' 'list(tokens(text))' 'text.split()' -n 512 -g 1
+```
+
+```text
+Tokenize Unicode words and score BM25 terms
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 512 × 1 ops per trial
+current: 32856.04 ns/op (range 32330.40–33586.47)
+ideal: 2230.31 ns/op (range 2114.52–2300.57)
+practical estimate (observed Q1): 32733.81 ns/op
+Practical / ideal throughput: 6.8%
+Current / practical throughput: 99.6%
+```
