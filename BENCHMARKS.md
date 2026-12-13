@@ -1078,3 +1078,50 @@ practical estimate (observed Q1): 3333.38 ns/op
 Practical / ideal throughput: 78.2%
 Current / practical throughput: 99.1%
 ```
+
+## 049 · Track available space by heap page
+
+Use free-byte counts to fill a page exactly before allocating a successor. 53 tests passed.
+
+Find space for 64 bytes plus slot. Proxy decodes a known entry on cached directory bytes.
+
+```sh
+python3 -m bench.measure 'Track available space by heap page' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.wal import WalWriter
+from pydb_vm.io_layer.snapshot import Snapshot
+db, wal, ix = scratch(), scratch(), scratch()
+w = WalWriter(wal.fileno())
+w.commit([(0, empty_page(0))])
+base = Snapshot(db.fileno(), wal.fileno(), ix.fileno(), w.end)
+
+from pydb_vm.io_layer.snapshot import Transaction
+stage, index = scratch(), scratch()
+tx = Transaction(base, stage.fileno(), index.fileno())
+
+from pydb_vm.io_layer.table import Heap, DIRECTORY, SPACE
+heap = Heap.create(tx)
+
+heap._store_entry(0, b"x")
+directory=tx.read(heap.root)
+pass' 'heap._space(68)' 'SPACE.unpack_from(directory,DIRECTORY.size)' -n 300 -g 1
+```
+
+```text
+Track available space by heap page
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 4384.16 ns/op (range 4131.64–4865.71)
+ideal: 132.50 ns/op (range 126.12–189.62)
+practical estimate (observed Q1): 4317.28 ns/op
+Practical / ideal throughput: 3.1%
+Current / practical throughput: 98.5%
+```

@@ -22,3 +22,12 @@ class DirectoryTests(unittest.TestCase):
         DIRECTORY.pack_into(page, 0, 1, 0, ROOT, 1, END, 0)
         with self.assertRaises(ValueError):
             directory_fields(page, 1, ROOT, 3)
+
+    def test_free_space_map_tracks_exact_fit_and_new_page(self):
+        with TemporaryDirectory() as directory:
+            db = Database(Path(directory, "db"))
+            with db.transaction() as tx:
+                heap = Heap.create(tx)
+                self.assertEqual(heap._store_entry(0, b"a" * 4071), (1, 0))
+                self.assertEqual(heap._store_entry(0, b"bb"), (2, 0))
+                self.assertEqual(heap._store_entry(0, b"c"), (1, 1))
