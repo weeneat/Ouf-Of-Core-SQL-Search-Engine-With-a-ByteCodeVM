@@ -1652,3 +1652,56 @@ practical estimate (observed Q1): 37029.44 ns/op
 Practical / ideal throughput: 17.4%
 Current / practical throughput: 98.2%
 ```
+
+## 062 · Propagate B+ tree splits to the root
+
+Insert 50 pairs in reverse record order at fanout three, reject a duplicate pair and compare reopened lookups and scans with a sorted reference. 66 tests passed.
+
+Insert the sixteenth ascending pair at fanout three. Each call starts with a fresh file fixture and uses the raw pager without WAL sync. The proxy writes precomputed changed pages at known offsets, omitting navigation, allocation, encoding and intermediate writes.
+
+```sh
+python3 -m bench.measure 'Propagate B+ tree splits to the root' 'from pydb_vm.index.node import Node, HEADER, LEAF, BRANCH, ITEM, MAX_FANOUT
+import os
+from tempfile import TemporaryFile
+from functools import partial
+from types import SimpleNamespace
+from pydb_vm.index.btree import BPlusTree, META
+from pydb_vm.io_layer.pager import allocate_page, read_page, write_page
+file = TemporaryFile(dir=".")
+fd = file.fileno()
+pages = SimpleNamespace(allocate=partial(allocate_page, fd),
+    read=partial(read_page, fd), write=partial(write_page, fd))
+def prepare():
+    file.truncate(0)
+    t = BPlusTree.create(pages, 3)
+    for i in range(15):
+        t.insert(i, i)
+    return lambda: t.insert(15, 15)
+def image():
+    return os.pread(fd, os.fstat(fd).st_size, 0)
+probe = prepare()
+old = image()
+expected = probe()
+new = image()
+changed = [(i, new[i:i+4096]) for i in range(0, len(new), 4096)
+           if old[i:i+4096] != new[i:i+4096]]
+def install():
+    for pos, frame in changed:
+        os.pwrite(fd, frame, pos)
+    return expected
+prepare()
+assert install() == expected and image() == new
+act = prepare()
+assert image() == old' 'act()' 'install()' -n 1 -g 16
+```
+
+```text
+Propagate B+ tree splits to the root
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 16 groups × 1 × 1 ops per trial
+current: 128020.75 ns/op (range 98589.50–151806.69)
+ideal: 15976.56 ns/op (range 13817.75–22029.56)
+practical estimate (observed Q1): 115864.87 ns/op
+Practical / ideal throughput: 13.8%
+Current / practical throughput: 90.5%
+```

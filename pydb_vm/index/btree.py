@@ -3,7 +3,7 @@ from bisect import bisect_left, bisect_right
 from struct import Struct
 
 from pydb_vm.io_layer.page import PAGE_SIZE
-from .node import LEAF, MAX_FANOUT, Node
+from .node import BRANCH, ITEM, LEAF, MAX_FANOUT, Node
 
 META = Struct("<IQ4sHII")
 
@@ -93,3 +93,35 @@ class BPlusTree:
         self._save(page_id, node)
         self._save(right_id, right)
         return (*right.items[0][:2], right_id)
+
+    def _write_meta(self):
+        page = bytearray(PAGE_SIZE)
+        META.pack_into(page, 0, self.metadata, self.lsn, b"BPT1", self.capacity, self.root, self.free)
+        self.pages.write(self.metadata, page)
+
+    def insert(self, key, record_id):
+        """Add a unique (key, record ID) pair. Return False for a duplicate pair."""
+        pair = key, record_id
+        ITEM[LEAF].pack(*pair)
+        path, page_id, node = self._locate(pair)
+        pos = bisect_left(node.items, pair)
+        if pos < len(node.items) and node.items[pos] == pair:
+            return False
+        node.items.insert(pos, pair)
+        while True:
+            left = (*node.items[0][:2], page_id)
+            if len(node.items) > self.capacity:
+                replacement = [left, self._split(page_id, node)]
+            else:
+                self._save(page_id, node)
+                replacement = [left]
+            if not path:
+                if len(replacement) == 2:
+                    self.root = self._allocate()
+                    self._save(self.root, Node(BRANCH, replacement))
+                    self._write_meta()
+                return True
+            page_id, node, pos = path.pop()
+            if replacement == [node.items[pos]]:
+                return True
+            node.items[pos:pos + 1] = replacement

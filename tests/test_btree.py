@@ -58,3 +58,13 @@ class TreeTests(unittest.TestCase):
         self.assertEqual(t._read(t.root), Node(LEAF, [(0, 0), (1, 0)], next=middle))
         self.assertEqual(t._read(middle), Node(LEAF, [(2, 0), (3, 0)], t.root, successor))
         self.assertEqual(t._read(successor).prev, middle)
+
+    def test_insert_across_levels_and_reopen(self):
+        t = self.tree
+        pairs = [(i % 5, i) for i in reversed(range(50))]
+        for pair in pairs:
+            self.assertTrue(t.insert(*pair))
+        self.assertFalse(t.insert(*pairs[-1]))
+        reopened = BPlusTree(self.pages, t.metadata)
+        self.assertEqual(list(reopened.scan(0, 4)), sorted(pairs))
+        self.assertEqual(list(reopened.lookup(3)), sorted(r for k, r in pairs if k == 3))

@@ -56,9 +56,11 @@
 | 059 · Create empty disk B+ trees | Allocate separate metadata and leaf pages, then reopen the empty tree by its physical metadata ID. 63 tests passed. | [Run 059](BENCHMARKS.md#059--create-empty-disk-b-trees) |
 | 060 · Seek duplicate keys across linked leaves | Navigate by the smallest key and record ID of each child. Check duplicate-key lookups, misses and inclusive ranges across two leaves. 64 tests passed. | [Run 060](BENCHMARKS.md#060--seek-duplicate-keys-across-linked-leaves) |
 | 061 · Split overflowing B+ tree nodes | Divide a four-entry leaf into two and repair both directions of the link to an existing successor. 65 tests passed. | [Run 061](BENCHMARKS.md#061--split-overflowing-b-tree-nodes) |
+| 062 · Propagate B+ tree splits to the root | Insert 50 pairs in reverse record order at fanout three, reject a duplicate pair and compare reopened lookups and scans with a sorted reference. 66 tests passed. | [Run 062](BENCHMARKS.md#062--propagate-b-tree-splits-to-the-root) |
 
 ## Current résumé bullets
 
+- Built a 4 KiB page-backed B+ tree with duplicate-key lookup, linked range scans and multilevel splits. Checked reopened results against a sorted 50-pair reference at fanout three.
 - Implemented heap compaction and overflow-page recycling. Verified snapshot isolation across deletion and reuse of the same page IDs.
 - Stored variable-length records in a versioned heap with a free-space directory and linked overflow pages. Verified exact binary round trips across reopen.
 - Implemented disk-backed snapshots and a single-writer transaction manager with Linux file locks, private staged pages and a checksummed WAL. Verified that a reader retains its snapshot across a writer commit.
@@ -78,6 +80,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Propagate splits through branch levels.
+**Next commit.** Reuse detached tree nodes through a free list.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.
