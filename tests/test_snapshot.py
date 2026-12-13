@@ -83,3 +83,28 @@ class SnapshotTests(unittest.TestCase):
                 same.read(0)
             pool = database.pool
             self.assertEqual((pool.hits, pool.misses, pool.evictions, pool.peak_frames), (2, 3, 2, 1))
+
+    def test_wal_lock_covers_prefix_selection_and_tail_repair(self):
+        import fcntl
+        from unittest.mock import patch
+
+        with TemporaryDirectory() as directory:
+            db = Database(Path(directory, "db"))
+            db.log.touch()
+            with db.log.open("rb") as probe:
+                def guarded(constructor, mode):
+                    def build(*args):
+                        with self.assertRaises(BlockingIOError):
+                            fcntl.flock(probe, mode | fcntl.LOCK_NB)
+                        return constructor(*args)
+                    return build
+
+                reader = guarded(Snapshot, fcntl.LOCK_EX)
+                writer = guarded(WalWriter, fcntl.LOCK_SH)
+                with patch("pydb_vm.database.Snapshot", reader):
+                    with patch("pydb_vm.io_layer.wal.WalWriter", writer):
+                        with db.transaction() as tx:
+                            tx.allocate()
+                    with db.snapshot() as view:
+                        fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        self.assertEqual(view.page_count, 1)

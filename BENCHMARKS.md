@@ -3293,3 +3293,29 @@ practical estimate (observed Q1): 383348.48 ns/op
 Practical / ideal throughput: 65.6%
 Current / practical throughput: 93.5%
 ```
+
+## 113 · Protect prefix selection against concurrent WAL repair
+
+Probe the WAL lock from a separate descriptor. Require exclusive repair, shared validation and release before a reader consumes its snapshot. 119 tests passed.
+
+Open a one-image WAL snapshot, copy its page and close the view. The proxy reads the known 4 KiB image directly, omitting validation, locks, view construction and pool operations.
+
+```sh
+python3 -m bench.measure 'Protect prefix selection against concurrent WAL repair' 'import tempfile, os
+from pydb_vm.database import Database
+folder=tempfile.TemporaryDirectory(dir=".")
+db=Database(folder.name+"/db")
+with db.transaction() as tx: tx.allocate()
+log=db.log.open("rb")' 'with db.snapshot() as view: view.read(0)' 'os.pread(log.fileno(),4096,16)' -n 80 -g 1
+```
+
+```text
+Protect prefix selection against concurrent WAL repair
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 80 × 1 ops per trial
+current: 171291.08 ns/op (range 156311.34–204509.32)
+ideal: 999.52 ns/op (range 940.96–1512.00)
+practical estimate (observed Q1): 162254.81 ns/op
+Practical / ideal throughput: 0.6%
+Current / practical throughput: 94.7%
+```

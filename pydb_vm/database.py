@@ -27,10 +27,11 @@ class Database:
 
     @contextmanager
     def _view(self, db, wal):
-        with _lock(wal, fcntl.LOCK_SH):
-            limit = os.fstat(wal).st_size
         with TemporaryFile(dir=self.path.parent) as index:
-            yield Snapshot(db, wal, index.fileno(), limit, self.pool)
+            with _lock(wal, fcntl.LOCK_SH):
+                limit = os.fstat(wal).st_size
+                view = Snapshot(db, wal, index.fileno(), limit, self.pool)
+            yield view
 
     @contextmanager
     def snapshot(self):

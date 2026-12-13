@@ -1,4 +1,5 @@
 """Checksummed page-image and commit records for the write-ahead log."""
+import fcntl
 import os
 from contextlib import contextmanager
 import tempfile
@@ -175,6 +176,10 @@ def open_wal(path):
             os.fsync(directory)
         finally:
             os.close(directory)
-        yield WalWriter(fd)
+        # Tail repair can truncate bytes a new reader is still validating.
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        writer = WalWriter(fd)
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        yield writer
     finally:
         os.close(fd)
