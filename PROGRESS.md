@@ -33,6 +33,7 @@
 | 036 · Share a deterministic WAL crash injector | Require the exact SIGKILL exit status and exercise the reusable child harness. 41 tests passed. | [Run 036](BENCHMARKS.md#036--share-a-deterministic-wal-crash-injector) |
 | 037 · Verify ten thousand transactions under SIGKILL | Verify 9,897 acknowledged commits and 38 synced but unacknowledged groups after process death. Both pages of all 65 interrupted groups stayed absent. 41 tests passed. | [Run 037](BENCHMARKS.md#037--verify-ten-thousand-transactions-under-sigkill) |
 | 038 · Encode linked overflow chunks | Check binary payload lengths, page identities and terminal links. 42 tests passed. | [Run 038](BENCHMARKS.md#038--encode-linked-overflow-chunks) |
+| 039 · Validate overflow chains while streaming | Detect dangling links, inconsistent totals and cycles using the expected length and page count. 43 tests passed. | [Run 039](BENCHMARKS.md#039--validate-overflow-chains-while-streaming) |
 
 ## Current résumé bullets
 
@@ -52,6 +53,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Validate overflow chains while streaming.
+**Next commit.** Index a committed snapshot on disk.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.

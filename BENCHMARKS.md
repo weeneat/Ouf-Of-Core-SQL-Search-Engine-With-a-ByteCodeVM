@@ -729,3 +729,26 @@ practical estimate (observed Q1): 810.59 ns/op
 Practical / ideal throughput: 14.7%
 Current / practical throughput: 99.7%
 ```
+
+## 039 · Validate overflow chains while streaming
+
+Detect dangling links, inconsistent totals and cycles using the expected length and page count. 43 tests passed.
+
+Two known in-memory chunks. Proxy uses constant offsets and skips traversal checks.
+
+```sh
+python3 -m bench.measure 'Validate overflow chains while streaming' 'from pydb_vm.io_layer.overflow import CHUNK, CAPACITY, overflow_page, chain_chunks
+pages = [bytes(overflow_page(0, 1, bytes(CAPACITY))), bytes(overflow_page(1, None, b"y"))]
+pass' 'b'"'"''"'"'.join(chain_chunks(0, CAPACITY+1, pages.__getitem__, 2))' 'pages[0][CHUNK.size:] + pages[1][CHUNK.size:CHUNK.size+1]' -n 300 -g 1
+```
+
+```text
+Validate overflow chains while streaming
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 2922.56 ns/op (range 2885.34–3051.76)
+ideal: 370.50 ns/op (range 364.70–393.16)
+practical estimate (observed Q1): 2891.39 ns/op
+Practical / ideal throughput: 12.8%
+Current / practical throughput: 98.9%
+```
