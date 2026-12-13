@@ -2255,3 +2255,24 @@ practical estimate (observed Q1): 76439877.00 ns/op
 Practical / ideal throughput: 4.2%
 Current / practical throughput: 96.6%
 ```
+
+## 075 · Tokenize SQL identifiers and literals
+
+Normalize unquoted names and preserve quoted text, escaped quotes and signed numbers. Reject unknown tokens at their character offsets. 80 tests passed.
+
+The warm regex matches the same string without checking token boundaries, skipping whitespace or normalizing identifiers.
+
+```sh
+python3 -m bench.measure 'Tokenize SQL identifiers and literals' 'from pydb_vm.sql.lexer import lex, _TOKEN; sql = "SELECT X, Y FROM Logs WHERE ts >= -.3E+2 AND msg <> '"'"'IT'"'"''"'"'s OK'"'"';"' 'lex(sql)' '_TOKEN.findall(sql)' -n 1000 -g 1
+```
+
+```text
+Tokenize SQL identifiers and literals
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 13151.10 ns/op (range 12848.39–15493.60)
+ideal: 5629.25 ns/op (range 5443.02–6361.02)
+practical estimate (observed Q1): 12909.69 ns/op
+Practical / ideal throughput: 43.6%
+Current / practical throughput: 98.2%
+```
