@@ -3162,3 +3162,40 @@ practical estimate (observed Q1): 8515196.01 ns/op
 Practical / ideal throughput: 8.2%
 Current / practical throughput: 92.2%
 ```
+
+## 109 · Measure checkpointed corpus ingestion and memory
+
+Collect Linux RSS samples, process peak RSS, pool counters and database size. Check a partial final batch and verify ranked search on a five-document fixture. 115 tests passed.
+
+Create a table, insert and read back five 8 KiB logs in three checkpointed batches with an eight-frame pool. The timing includes memory sampling and excludes database wrapper construction. The proxy generates, writes, syncs and checks the same ASCII bytes at known offsets in a flat file. It skips SQL tuple encoding, overflow chains, index maintenance, locking, WAL and checkpoint replacement. The proxy also omits schema creation and process metrics. This small trial does not establish large-corpus memory behavior.
+
+```sh
+python3 -m bench.measure 'Measure checkpointed corpus ingestion and memory' 'from tempfile import TemporaryDirectory, TemporaryFile
+from pydb_vm.database import Database
+from pydb_vm.sql.storage import Table
+from bench.corpus import log_body
+import os
+folder = TemporaryDirectory(dir=".")
+db = Database(folder.name + "/db", pool_capacity=8)
+file = TemporaryFile(dir=folder.name)
+fd = file.fileno()
+def direct(stamps):
+    for ts in stamps:
+        os.pwrite(fd, log_body(ts, 8192).encode("ascii"), ts*8192)
+    os.fsync(fd)
+    for ts in stamps:
+        if os.pread(fd, 8192, ts*8192).decode("ascii") != log_body(ts, 8192):
+            raise RuntimeError
+from bench.corpus import populate' 'populate(db, 5, 8192, 2)' 'for start in range(0, 5, 2): direct(range(start, min(start+2, 5)))' -n 1 -g 2
+```
+
+```text
+Measure checkpointed corpus ingestion and memory
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 2 groups × 1 × 1 ops per trial
+current: 23722834.00 ns/op (range 23374714.50–28817780.49)
+ideal: 2049561.98 ns/op (range 1841072.01–2156476.50)
+practical estimate (observed Q1): 23526390.51 ns/op
+Practical / ideal throughput: 8.7%
+Current / practical throughput: 99.2%
+```

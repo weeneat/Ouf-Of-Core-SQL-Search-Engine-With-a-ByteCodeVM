@@ -103,6 +103,7 @@
 | 106 · Allow a forced full scan for ranked comparisons | Reuse the independent scan scorer for simple top-K queries and show SCAN_SCORE in the forced plan. Verify both score lists in benchmark setup. 112 tests passed. | [Run 106](BENCHMARKS.md#106--allow-a-forced-full-scan-for-ranked-comparisons) |
 | 107 · Expose SQL and checkpoint operations on the CLI | Read SQL from an argument or one statement per line and emit JSON arrays. Test a separate checkpoint process, two queries and a failing projection. 113 tests passed. | [Run 107](BENCHMARKS.md#107--expose-sql-and-checkpoint-operations-on-the-cli) |
 | 108 · Generate and verify synthetic log batches | Generate fixed-size ASCII logs with controlled keyword frequencies. Verify every inserted timestamp and body from a new snapshot after checkpoint, exercising eviction with a four-frame test pool. 114 tests passed. | [Run 108](BENCHMARKS.md#108--generate-and-verify-synthetic-log-batches) |
+| 109 · Measure checkpointed corpus ingestion and memory | Collect Linux RSS samples, process peak RSS, pool counters and database size. Check a partial final batch and verify ranked search on a five-document fixture. 115 tests passed. | [Run 109](BENCHMARKS.md#109--measure-checkpointed-corpus-ingestion-and-memory) |
 
 ## Current résumé bullets
 
@@ -130,6 +131,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Record ingestion time, resident memory and buffer pool usage.
+**Next commit.** Compare selective SQL queries with full scans and collect EXPLAIN output.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.
