@@ -1,6 +1,7 @@
 import unittest
 
 from pydb_vm.sql.lexer import lex
+from pydb_vm.sql import parser as p
 
 
 class SqlTests(unittest.TestCase):
@@ -10,3 +11,9 @@ class SqlTests(unittest.TestCase):
         for bad in ("'open", "x #", "1foo", "1e+", "x ~ y"):
             with self.assertRaises(ValueError):
                 lex(bad)
+
+    def test_names(self):
+        stream = p._Parser("A, B, c")
+        self.assertEqual(stream.listed(stream.name), ("a", "b", "c"))
+        with self.assertRaises(ValueError):
+            p._Parser("from").name()

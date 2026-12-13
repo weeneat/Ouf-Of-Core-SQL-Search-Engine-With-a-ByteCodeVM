@@ -2276,3 +2276,24 @@ practical estimate (observed Q1): 12909.69 ns/op
 Practical / ideal throughput: 43.6%
 Current / practical throughput: 98.2%
 ```
+
+## 076 · Read comma separated SQL names
+
+Recognize an identifier list with a one-token lookahead and reject reserved words as names. 81 tests passed.
+
+Lexing the same warm string skips identifier checks, list parsing and tuple allocation.
+
+```sh
+python3 -m bench.measure 'Read comma separated SQL names' 'from pydb_vm.sql.lexer import lex, _TOKEN; sql = '"'"'ts, price, message'"'"'; from pydb_vm.sql.parser import _Parser' 'stream = _Parser(sql); stream.listed(stream.name)' 'lex(sql)' -n 1000 -g 1
+```
+
+```text
+Read comma separated SQL names
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 5629.53 ns/op (range 5443.34–5840.10)
+ideal: 3833.29 ns/op (range 3580.17–3963.16)
+practical estimate (observed Q1): 5582.37 ns/op
+Practical / ideal throughput: 68.7%
+Current / practical throughput: 99.2%
+```
