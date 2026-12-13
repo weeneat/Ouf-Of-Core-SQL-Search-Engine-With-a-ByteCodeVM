@@ -1408,3 +1408,42 @@ practical estimate (observed Q1): 19737.68 ns/op
 Practical / ideal throughput: 1.4%
 Current / practical throughput: 95.8%
 ```
+
+## 056 · Share bounded frames across snapshot reads
+
+Key the database pool by file identity, version and page ID. Verify independent copies and cross-view hits with a tiny pool. 60 tests passed.
+
+One warm 4 KiB snapshot hit. Direct copy of the known image skips generation checks, pinning, lookup and eviction history.
+
+```sh
+python3 -m bench.measure 'Share bounded frames across snapshot reads' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.database import Database
+database = Database(path)
+path.write_bytes(empty_page(0))
+
+from contextlib import ExitStack
+stack=ExitStack()
+view=stack.enter_context(database.snapshot())
+page=view.read(0)
+pass' 'view.read(0)' 'bytearray(page)' -n 1000 -g 1
+```
+
+```text
+Share bounded frames across snapshot reads
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 2590.36 ns/op (range 2429.09–3509.33)
+ideal: 210.68 ns/op (range 203.81–418.98)
+practical estimate (observed Q1): 2581.66 ns/op
+Practical / ideal throughput: 8.2%
+Current / practical throughput: 99.7%
+```

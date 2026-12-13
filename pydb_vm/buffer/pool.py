@@ -62,11 +62,13 @@ class BufferPool:
             self._flush(page_id)
 
     @contextmanager
-    def pin(self, page_id, *, write=False):
+    def pin(self, page_id, *, write=False, load=None):
         """Borrow a scoped page view. Request write access to mark the frame dirty."""
+        if load is not None and write:
+            raise ValueError("custom page sources are read-only")
         if page_id not in self.frames:
             victim = self._victim() if len(self.frames) == self.capacity else None
-            incoming = read_page(self.fd, page_id)
+            incoming = read_page(self.fd, page_id) if load is None else load(page_id)
             if victim is not None:
                 self._flush(victim)
                 self.cold.pop(victim, None)

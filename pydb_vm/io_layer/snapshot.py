@@ -2,14 +2,18 @@
 from contextlib import contextmanager
 import os
 
+from ..buffer.pool import BufferPool
 from .page import PAGE_SIZE, empty_page
 from .pager import page_count, read_page
 from .wal import CHECKSUM, PREFIX, _pread, _pwrite_all, committed_transactions
 
 
 class Snapshot:
-    def __init__(self, db, wal, index, limit):
+    def __init__(self, db, wal, index, limit, pool=None):
         self._db, self._wal, self._index = db, wal, index
+        self.pool = pool if pool is not None else BufferPool(None)
+        stat = os.fstat(db)
+        self._base_id = (stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns)
         self.page_count, self.lsn = page_count(db), 0
         for self.lsn, pos, end in committed_transactions(wal, limit):
             while pos < end - PREFIX.size - CHECKSUM.size:
@@ -22,6 +26,12 @@ class Snapshot:
     def read(self, page_id):
         if not 0 <= page_id < self.page_count:
             raise IndexError("page outside snapshot")
+        key = self._base_id, self.lsn, page_id
+        with self.pool.pin(key, load=self._load) as frame:
+            return bytearray(frame)
+
+    def _load(self, key):
+        page_id = key[-1]
         pos = int.from_bytes(os.pread(self._index, 8, page_id * 8), "little")
         if pos:
             return bytearray(_pread(self._wal, PAGE_SIZE, pos))

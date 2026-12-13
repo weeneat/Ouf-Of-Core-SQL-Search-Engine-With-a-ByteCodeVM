@@ -67,3 +67,19 @@ class SnapshotTests(unittest.TestCase):
             self.assertEqual(database.checkpoint(), 5)
             with database.snapshot() as new:
                 self.assertEqual((new.page_count, new.read(0)[-1]), (2, 97))
+
+    def test_tiny_pool_reuses_snapshots_without_sharing_mutable_bytes(self):
+        with TemporaryDirectory() as directory:
+            database = Database(Path(directory, "db"), pool_capacity=1)
+            with database.transaction() as tx:
+                tx.allocate()
+                tx.allocate()
+            with database.snapshot() as snap:
+                snap.read(0)[-1] = 42
+                self.assertEqual(snap.read(0)[-1], 0)
+                snap.read(1)
+                snap.read(0)
+            with database.snapshot() as same:
+                same.read(0)
+            pool = database.pool
+            self.assertEqual((pool.hits, pool.misses, pool.evictions, pool.peak_frames), (2, 3, 2, 1))

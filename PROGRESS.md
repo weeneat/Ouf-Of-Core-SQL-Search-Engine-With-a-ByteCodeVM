@@ -50,6 +50,7 @@
 | 053 · Compact rows while preserving slot numbers | Replace a removed tuple with a death marker and preserve the surviving record ID. 57 tests passed. | [Run 053](BENCHMARKS.md#053--compact-rows-while-preserving-slot-numbers) |
 | 054 · Reclaim inline and overflow space on deletion | Refresh directory free space and verify that surviving inline rows keep their IDs. 58 tests passed. | [Run 054](BENCHMARKS.md#054--reclaim-inline-and-overflow-space-on-deletion) |
 | 055 · Preserve snapshot reads across page reuse | Hold a snapshot across deletion and reuse of overflow pages, then compare old and new records. 59 tests passed. | [Run 055](BENCHMARKS.md#055--preserve-snapshot-reads-across-page-reuse) |
+| 056 · Share bounded frames across snapshot reads | Key the database pool by file identity, version and page ID. Verify independent copies and cross-view hits with a tiny pool. 60 tests passed. | [Run 056](BENCHMARKS.md#056--share-bounded-frames-across-snapshot-reads) |
 
 ## Current résumé bullets
 
@@ -72,6 +73,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Share bounded frames across snapshot reads.
+**Next commit.** Encode leaf and branch pages for the B+ tree.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.

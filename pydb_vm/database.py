@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryFile
 
+from .buffer.pool import BufferPool
 from .io_layer.snapshot import Snapshot, Transaction
 from .io_layer.wal import checkpoint, open_wal
 
@@ -19,7 +20,8 @@ def _lock(file, mode):
 
 
 class Database:
-    def __init__(self, path):
+    def __init__(self, path, *, pool_capacity=8192):
+        self.pool = BufferPool(None, pool_capacity)
         self.path = Path(path)
         self.log = self.path.with_name(self.path.name + ".wal")
 
@@ -28,7 +30,7 @@ class Database:
         with _lock(wal, fcntl.LOCK_SH):
             limit = os.fstat(wal).st_size
         with TemporaryFile(dir=self.path.parent) as index:
-            yield Snapshot(db, wal, index.fileno(), limit)
+            yield Snapshot(db, wal, index.fileno(), limit, self.pool)
 
     @contextmanager
     def snapshot(self):
