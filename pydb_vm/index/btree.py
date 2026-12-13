@@ -71,3 +71,25 @@ class BPlusTree:
 
     def lookup(self, key):
         return (record_id for _, record_id in self.scan(key, key))
+
+    def _allocate(self):
+        return self.pages.allocate()
+
+    def _split(self, page_id, node):
+        """Write two balanced halves, repairing the former successor's back link."""
+        middle = len(node.items) // 2
+        right = Node(node.kind, node.items[middle:])
+        right_id = self._allocate()
+        if node.kind == LEAF:
+            right.prev, right.next = page_id, node.next
+            if right.next:
+                successor = self._read(right.next)
+                if successor.kind != LEAF or successor.prev != page_id:
+                    raise ValueError("inconsistent successor back link")
+                successor.prev = right_id
+                self._save(right.next, successor)
+            node.next = right_id
+        del node.items[middle:]
+        self._save(page_id, node)
+        self._save(right_id, right)
+        return (*right.items[0][:2], right_id)

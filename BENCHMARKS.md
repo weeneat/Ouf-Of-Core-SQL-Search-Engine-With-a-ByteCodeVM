@@ -1598,3 +1598,57 @@ practical estimate (observed Q1): 18839.05 ns/op
 Practical / ideal throughput: 1.7%
 Current / practical throughput: 96.6%
 ```
+
+## 061 · Split overflowing B+ tree nodes
+
+Divide a four-entry leaf into two and repair both directions of the link to an existing successor. 65 tests passed.
+
+Split one overfull leaf with a successor at fanout three. Each call starts with a fresh file fixture and uses the raw pager without WAL sync. The proxy writes precomputed changed pages at known offsets, omitting navigation, allocation, encoding and intermediate writes.
+
+```sh
+python3 -m bench.measure 'Split overflowing B+ tree nodes' 'from pydb_vm.index.node import Node, HEADER, LEAF, BRANCH, ITEM, MAX_FANOUT
+import os
+from tempfile import TemporaryFile
+from functools import partial
+from types import SimpleNamespace
+from pydb_vm.index.btree import BPlusTree, META
+from pydb_vm.io_layer.pager import allocate_page, read_page, write_page
+file = TemporaryFile(dir=".")
+fd = file.fileno()
+pages = SimpleNamespace(allocate=partial(allocate_page, fd),
+    read=partial(read_page, fd), write=partial(write_page, fd))
+def prepare():
+    file.truncate(0)
+    t = BPlusTree.create(pages, 3)
+    successor = t._allocate()
+    t._save(successor, Node(LEAF, [(8,0)], prev=t.root))
+    leaf = Node(LEAF, [(i,0) for i in range(4)], next=successor)
+    return lambda: t._split(t.root, leaf)
+def image():
+    return os.pread(fd, os.fstat(fd).st_size, 0)
+probe = prepare()
+old = image()
+expected = probe()
+new = image()
+changed = [(i, new[i:i+4096]) for i in range(0, len(new), 4096)
+           if old[i:i+4096] != new[i:i+4096]]
+def install():
+    for pos, frame in changed:
+        os.pwrite(fd, frame, pos)
+    return expected
+prepare()
+assert install() == expected and image() == new
+act = prepare()
+assert image() == old' 'act()' 'install()' -n 1 -g 16
+```
+
+```text
+Split overflowing B+ tree nodes
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 16 groups × 1 × 1 ops per trial
+current: 37691.94 ns/op (range 34011.94–46740.94)
+ideal: 6431.76 ns/op (range 6347.88–7892.50)
+practical estimate (observed Q1): 37029.44 ns/op
+Practical / ideal throughput: 17.4%
+Current / practical throughput: 98.2%
+```

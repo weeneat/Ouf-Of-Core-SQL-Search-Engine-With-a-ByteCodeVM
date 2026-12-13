@@ -47,3 +47,14 @@ class TreeTests(unittest.TestCase):
         self.assertEqual(list(t.scan(3, 8)), [(5, 2), (5, 8)])
         self.assertEqual(list(t.lookup(5)), [2, 8])
         self.assertEqual(list(t.lookup(1)), [])
+
+    def test_split_repairs_leaf_neighbors(self):
+        t = self.tree
+        successor = t._allocate()
+        t._save(successor, Node(LEAF, [(8, 0)], prev=t.root))
+        too_many = Node(LEAF, [(i, 0) for i in range(4)], next=successor)
+        key, rid, middle = t._split(t.root, too_many)
+        self.assertEqual((key, rid), (2, 0))
+        self.assertEqual(t._read(t.root), Node(LEAF, [(0, 0), (1, 0)], next=middle))
+        self.assertEqual(t._read(middle), Node(LEAF, [(2, 0), (3, 0)], t.root, successor))
+        self.assertEqual(t._read(successor).prev, middle)
