@@ -4,8 +4,10 @@ from struct import Struct
 from zlib import crc32
 
 from .page import PAGE_SIZE
+from .pager import write_page
 
 PREFIX = Struct("<4sQI")  # kind, monotonically increasing record LSN, page number or commit page count
+PAGE_IDENTITY = Struct("<IQ")
 CHECKSUM = Struct("<I")
 IMAGE, COMMIT = b"IMG1", b"CMT1"
 
@@ -62,11 +64,13 @@ def committed_transactions(fd: int):
     """Yield (commit LSN, first-frame offset, end offset) for committed groups."""
     start = offset = previous_lsn = image_count = 0
     while (item := read_frame_at(fd, offset)) is not None:
-        (kind, lsn, number, _), offset = item
+        (kind, lsn, number, payload), offset = item
         if lsn <= previous_lsn:
             raise ValueError("WAL LSNs must increase")
         previous_lsn = lsn
         if kind == IMAGE:
+            if PAGE_IDENTITY.unpack_from(payload) != (number, lsn):
+                raise ValueError("WAL page identity mismatch")
             image_count += 1
         else:
             if number != image_count:
@@ -118,3 +122,14 @@ class WalWriter:
         os.fsync(self.fd)
         self.lsn, self.end, self.ready = commit_lsn, pos, True
         return commit_lsn
+
+
+def replay(wal_fd, db_fd):
+    """Redo verified committed transactions under the exclusive database lock."""
+    last_lsn = 0
+    for last_lsn, pos, end in committed_transactions(wal_fd):
+        while pos < end:
+            (kind, _, page_id, image), pos = read_frame_at(wal_fd, pos)
+            if kind == IMAGE:
+                write_page(db_fd, page_id, image)
+    return last_lsn

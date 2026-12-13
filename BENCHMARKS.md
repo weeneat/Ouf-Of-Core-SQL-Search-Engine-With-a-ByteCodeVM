@@ -497,3 +497,32 @@ practical estimate (observed Q1): 617460.25 ns/op
 Practical / ideal throughput: 98.2%
 Current / practical throughput: 99.0%
 ```
+
+## 031 · Replay verified page images
+
+Reject mismatched IDs or LSNs and replay only fully validated groups. Repeating replay leaves the same data. 37 tests passed.
+
+One 4 KiB redo, no sync. A known after-image write omits both passes over the warm WAL and all verification.
+
+```sh
+python3 -m bench.measure 'Replay verified page images' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)
+f=tempfile.TemporaryFile(dir=".")
+fd=f.fileno()
+os.pwrite(fd,tx,0)
+db=tempfile.TemporaryFile(dir="."); target=db.fileno(); db.truncate(4096)' 'w.replay(fd,target)' 'os.pwrite(target,page,0)' -n 150 -g 1
+```
+
+```text
+Replay verified page images
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 150 × 1 ops per trial
+current: 27219.01 ns/op (range 25416.05–28118.72)
+ideal: 768.05 ns/op (range 744.00–800.58)
+practical estimate (observed Q1): 27061.61 ns/op
+Practical / ideal throughput: 2.8%
+Current / practical throughput: 99.4%
+```

@@ -6,7 +6,13 @@ from unittest.mock import patch
 from pydb_vm.io_layer.page import empty_page
 from pydb_vm.io_layer.wal import COMMIT, IMAGE, decode_frame, frame, read_frame_at
 from pydb_vm.io_layer.wal import committed_transactions
-from pydb_vm.io_layer.wal import WalWriter, _pwrite_all
+from pydb_vm.io_layer.wal import WalWriter, _pwrite_all, replay
+
+
+def page_image(lsn, page_id):
+    page = empty_page(page_id)
+    page[4:12] = lsn.to_bytes(8, "little")
+    return frame(IMAGE, lsn, page_id, page)
 
 
 class FrameTests(unittest.TestCase):
@@ -41,8 +47,8 @@ class PositionalReadTests(unittest.TestCase):
 
 class TransactionTests(unittest.TestCase):
     def test_only_complete_groups_are_visible(self):
-        first = frame(IMAGE, 1, 0, bytes(4096)) + frame(COMMIT, 2, 1)
-        second = frame(IMAGE, 3, 2, bytes(4096))
+        first = page_image(1, 0) + frame(COMMIT, 2, 1)
+        second = page_image(3, 2)
         commit = frame(COMMIT, 4, 1)
         with tempfile.TemporaryFile() as file:
             fd = file.fileno()
@@ -62,7 +68,7 @@ class WalWriterTests(unittest.TestCase):
         committed = frame(COMMIT, 8, 0)
         with tempfile.TemporaryFile() as file:
             fd = file.fileno()
-            _pwrite_all(fd, committed + frame(IMAGE, 9, 0, bytes(4096)), 0)
+            _pwrite_all(fd, committed + page_image(9, 0), 0)
             writer = WalWriter(fd)
             self.assertEqual((writer.lsn, writer.end), (8, len(committed)))
             self.assertEqual(os.fstat(fd).st_size, len(committed))
@@ -92,3 +98,16 @@ class WalWriterTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 writer.commit([])
             self.assertEqual(WalWriter(fd).lsn, 3)
+
+
+class ReplayTests(unittest.TestCase):
+    def test_repeated_redo_skips_an_uncommitted_page(self):
+        with tempfile.TemporaryFile() as wal, tempfile.TemporaryFile() as db:
+            fd = wal.fileno()
+            writer = WalWriter(fd)
+            writer.commit([(0, empty_page(0)), (1, empty_page(1))])
+            _pwrite_all(fd, page_image(4, 2), writer.end)
+            for _ in range(2):
+                self.assertEqual(replay(fd, db.fileno()), 3)
+                self.assertEqual(os.fstat(db.fileno()).st_size, 8192)
+                self.assertEqual(os.pread(db.fileno(), 8, 4100), (2).to_bytes(8, "little"))
