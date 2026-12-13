@@ -39,3 +39,13 @@ class SqlTests(unittest.TestCase):
         for bad in ("", "EXPLAIN", "SELECT FROM t", "select x, * from t"):
             with self.assertRaises(ValueError):
                 p.parse(bad)
+
+    def test_predicates(self):
+        prefix = "select ts from logs where "
+        sql = prefix + "ts BETWEEN 3 AND 9 AND ms <> .5 AND MATCH(msg, 'Core Dump')"
+        self.assertEqual(p.parse(sql).predicates, (
+            p.Predicate("ts", "between", 3, 9), p.Predicate("ms", "!=", 0.5),
+            p.Predicate("msg", "match", "Core Dump")))
+        for bad in ("ts between 1", "ts = 1 and", "ts == 1", "match(msg, 42)", "ts > x"):
+            with self.assertRaises(ValueError):
+                p.parse(prefix + bad)

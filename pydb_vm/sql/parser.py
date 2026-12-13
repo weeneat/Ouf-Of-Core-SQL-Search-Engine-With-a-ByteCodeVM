@@ -80,12 +80,38 @@ class _Parser:
             return name + "." + self.name()
         return name
 
+    def predicate(self):
+        if self.accept("match"):
+            self.expect("(")
+            column = self.column()
+            self.expect(",")
+            query = self.literal()
+            if not isinstance(query, str):
+                raise ValueError("MATCH needs a text query")
+            self.expect(")")
+            return Predicate(column, "match", query)
+        column = self.column()
+        op = self.take()
+        if op == "between":
+            low = self.literal()
+            self.expect("and")
+            return Predicate(column, op, low, self.literal())
+        if op not in ("=", "!=", "<>", "<", ">", "<=", ">="):
+            raise ValueError(f"invalid comparison {op!r}")
+        return Predicate(column, "!=" if op == "<>" else op, self.literal())
+
     def select(self):
         explain = self.accept("explain")
         self.expect("select")
         columns = ("*",) if self.accept("*") else self.listed(self.column)
         self.expect("from")
-        return Select(self.name(), columns, explain=explain)
+        table = self.name()
+        predicates = []
+        if self.accept("where"):
+            predicates.append(self.predicate())
+            while self.accept("and"):
+                predicates.append(self.predicate())
+        return Select(table, columns, tuple(predicates), explain=explain)
 
     def literal(self):
         word = self.take()

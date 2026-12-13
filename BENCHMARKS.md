@@ -2360,3 +2360,24 @@ practical estimate (observed Q1): 11217.16 ns/op
 Practical / ideal throughput: 64.2%
 Current / practical throughput: 99.3%
 ```
+
+## 080 · Parse comparisons and MATCH predicates
+
+Separate the AND in an inclusive BETWEEN from conjunctions. Preserve predicate order and normalize both SQL spellings for inequality. 85 tests passed.
+
+Lexing the same warm SQL string skips grammar checks, literal conversion and abstract syntax tree construction.
+
+```sh
+python3 -m bench.measure 'Parse comparisons and MATCH predicates' 'from pydb_vm.sql.lexer import lex, _TOKEN; sql = "SELECT ts FROM logs WHERE ts BETWEEN 3 AND 9 AND ms <> .5 AND MATCH(msg, '"'"'Core Dump'"'"')"; from pydb_vm.sql.parser import parse' 'parse(sql)' 'lex(sql)' -n 1000 -g 1
+```
+
+```text
+Parse comparisons and MATCH predicates
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 31538.28 ns/op (range 30389.12–32146.73)
+ideal: 19577.98 ns/op (range 18352.84–21205.88)
+practical estimate (observed Q1): 30999.33 ns/op
+Practical / ideal throughput: 63.2%
+Current / practical throughput: 98.3%
+```
