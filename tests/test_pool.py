@@ -80,3 +80,14 @@ class PoolTests(unittest.TestCase):
             pass
         self.assertEqual(calls, [("wal", 0, 42), ("wal", 0, 42), ("page", 0, 42),
                                  ("wal", 0, 42), ("page", 0, 42)])
+
+    @patch("pydb_vm.buffer.pool.read_page", side_effect=lambda fd, key: empty_page(key))
+    def test_oldest_unpinned_single_touch_frame_goes_first(self, read):
+        pool = BufferPool(5, 3)
+        with pool.pin(0):
+            for key in (1, 2, 3, 4):
+                with pool.pin(key):
+                    pass
+            self.assertEqual(set(pool.frames), {0, 3, 4})
+        with pool.pin(5):
+            self.assertEqual(set(pool.frames), {3, 4, 5})

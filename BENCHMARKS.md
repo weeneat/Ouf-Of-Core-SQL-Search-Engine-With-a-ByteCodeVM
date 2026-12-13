@@ -311,3 +311,30 @@ practical estimate (observed Q1): 2405.36 ns/op
 Practical / ideal throughput: 31.7%
 Current / practical throughput: 98.4%
 ```
+
+## 024 · Track cold pages in access order
+
+Keep one-touch frames in arrival order and skip pinned entries during eviction. 29 tests passed.
+
+Select from 256 warm one-touch frames. The proxy assumes the winner is known. The first eligible frame now ends the search. An entirely hot pool still requires a scan.
+
+```sh
+python3 -m bench.measure 'Track cold pages in access order' 'import tempfile,os; from pydb_vm.buffer.pool import BufferPool; f=tempfile.TemporaryFile(dir="."); fd=f.fileno()
+f.truncate(256*4096)
+pool=BufferPool(fd,256)
+for key in range(256):
+    with pool.pin(key): pass
+expected=(0,)
+assert pool._victim()==expected[0]' 'pool._victim()' 'expected[0]' -n 1000 -g 1
+```
+
+```text
+Track cold pages in access order
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 185.25 ns/op (range 178.86–212.44)
+ideal: 13.99 ns/op (range 13.57–14.29)
+practical estimate (observed Q1): 179.07 ns/op
+Practical / ideal throughput: 7.8%
+Current / practical throughput: 96.7%
+```

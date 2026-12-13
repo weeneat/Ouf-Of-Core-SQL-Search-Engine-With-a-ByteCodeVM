@@ -1,3 +1,4 @@
+from collections import OrderedDict
 from contextlib import contextmanager
 from dataclasses import dataclass
 
@@ -23,8 +24,12 @@ class BufferPool:
         self.capacity = capacity
         self.frames = {}
         self.clock = 0
+        self.cold = OrderedDict()  # One-touch frames, oldest arrival first.
 
     def _victim(self):
+        for key in self.cold:
+            if not self.frames[key].pins:
+                return key
         unpinned = (key for key, frame in self.frames.items() if frame.pins == 0)
 
         def priority(key):
@@ -60,8 +65,12 @@ class BufferPool:
             incoming = read_page(self.fd, page_id)
             if victim is not None:
                 self._flush(victim)
+                self.cold.pop(victim, None)
                 del self.frames[victim]
             self.frames[page_id] = Frame(incoming)
+            self.cold[page_id] = None
+        else:
+            self.cold.pop(page_id, None)
         frame = self.frames[page_id]
         self.clock += 1
         frame.previous, frame.latest = frame.latest, self.clock
