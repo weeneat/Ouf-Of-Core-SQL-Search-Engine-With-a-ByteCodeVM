@@ -875,3 +875,39 @@ practical estimate (observed Q1): 29897.95 ns/op
 Practical / ideal throughput: 31.4%
 Current / practical throughput: 92.1%
 ```
+
+## 043 · Open read snapshots under shared locks
+
+Hold checkpoint exclusion across a read view, including databases without a log. 47 tests passed.
+
+Open/read/close one-page legacy snapshot. Proxy skips locks, lookup and lifecycle.
+
+```sh
+python3 -m bench.measure 'Open read snapshots under shared locks' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.database import Database
+database = Database(path)
+path.write_bytes(empty_page(0))
+
+f=path.open('"'"'rb'"'"')
+pass' 'with database.snapshot() as view: view.read(0)' 'bytearray(os.pread(f.fileno(),4096,0))' -n 300 -g 1
+```
+
+```text
+Open read snapshots under shared locks
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 186845.11 ns/op (range 168161.75–208277.80)
+ideal: 985.97 ns/op (range 955.26–1100.99)
+practical estimate (observed Q1): 174974.61 ns/op
+Practical / ideal throughput: 0.6%
+Current / practical throughput: 93.6%
+```

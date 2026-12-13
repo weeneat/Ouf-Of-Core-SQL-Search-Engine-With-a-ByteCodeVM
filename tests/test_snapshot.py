@@ -1,6 +1,8 @@
-from tempfile import TemporaryFile
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
 import unittest
 
+from pydb_vm.database import Database
 from pydb_vm.io_layer.page import empty_page
 from pydb_vm.io_layer.snapshot import Snapshot, Transaction
 from pydb_vm.io_layer.wal import WalWriter
@@ -39,3 +41,10 @@ class SnapshotTests(unittest.TestCase):
                 self.assertEqual(writer.commit(tx.images()), 3)
             view = Snapshot(db.fileno(), wal.fileno(), index.fileno(), writer.end)
             self.assertEqual((view.page_count, view.read(1)[4]), (2, 2))
+
+    def test_reads_legacy_pages_without_wal(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory, "data")
+            path.write_bytes(empty_page(0))
+            with Database(path).snapshot() as view:
+                self.assertEqual(view.read(0), empty_page(0))
