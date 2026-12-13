@@ -49,3 +49,16 @@ class SqlTests(unittest.TestCase):
         for bad in ("ts between 1", "ts = 1 and", "ts == 1", "match(msg, 42)", "ts > x"):
             with self.assertRaises(ValueError):
                 p.parse(prefix + bad)
+
+    def test_join_order_limit(self):
+        sql = ("EXPLAIN SELECT a.id, b.msg FROM a JOIN b ON a.id = b.id "
+               "WHERE MATCH(b.msg, 'error') ORDER BY score DESC LIMIT 10")
+        self.assertEqual(p.parse(sql), p.Select(
+            "a", ("a.id", "b.msg"), (p.Predicate("b.msg", "match", "error"),),
+            ("b", "a.id", "b.id"), ("score", True), 10, True))
+        prefix = "select * from t "
+        self.assertEqual(p.parse(prefix + "order by id asc").order, ("id", False))
+        self.assertEqual(p.parse(prefix + "order by id limit 0").limit, 0)
+        for bad in ("join b on x > y", "order x", "limit -1", "limit 0.5", "limit '5'"):
+            with self.assertRaises(ValueError):
+                p.parse(prefix + bad)

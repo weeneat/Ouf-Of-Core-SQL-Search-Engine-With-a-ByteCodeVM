@@ -106,12 +106,32 @@ class _Parser:
         columns = ("*",) if self.accept("*") else self.listed(self.column)
         self.expect("from")
         table = self.name()
+        join = None
+        if self.accept("join"):
+            right = self.name()
+            self.expect("on")
+            left_key = self.column()
+            self.expect("=")
+            join = (right, left_key, self.column())
         predicates = []
         if self.accept("where"):
             predicates.append(self.predicate())
             while self.accept("and"):
                 predicates.append(self.predicate())
-        return Select(table, columns, tuple(predicates), explain=explain)
+        order = None
+        if self.accept("order"):
+            self.expect("by")
+            column = self.column()
+            descending = self.accept("desc")
+            if not descending:
+                self.accept("asc")
+            order = (column, descending)
+        limit = None
+        if self.accept("limit"):
+            limit = self.literal()
+            if not isinstance(limit, int) or limit < 0:
+                raise ValueError("LIMIT needs a nonnegative integer")
+        return Select(table, columns, tuple(predicates), join, order, limit, explain)
 
     def literal(self):
         word = self.take()

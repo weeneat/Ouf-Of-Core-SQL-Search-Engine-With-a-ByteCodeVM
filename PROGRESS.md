@@ -75,9 +75,11 @@
 | 078 · Parse INSERT rows with typed literals | Decode one VALUES tuple, including signed integers, finite floating-point numbers and doubled apostrophes. Reject expressions, missing values and floating-point overflow. 83 tests passed. | [Run 078](BENCHMARKS.md#078--parse-insert-rows-with-typed-literals) |
 | 079 · Parse SELECT projections and EXPLAIN | Support wildcard and qualified projections. Preserve the EXPLAIN flag in a frozen query object and reject incomplete statements. 84 tests passed. | [Run 079](BENCHMARKS.md#079--parse-select-projections-and-explain) |
 | 080 · Parse comparisons and MATCH predicates | Separate the AND in an inclusive BETWEEN from conjunctions. Preserve predicate order and normalize both SQL spellings for inequality. 85 tests passed. | [Run 080](BENCHMARKS.md#080--parse-comparisons-and-match-predicates) |
+| 081 · Parse joins and ordered result limits | Represent a two-table equijoin, one optional sort key and a nonnegative integer limit. Test clause order and a ranked join with qualified names. 86 tests passed. | [Run 081](BENCHMARKS.md#081--parse-joins-and-ordered-result-limits) |
 
 ## Current résumé bullets
 
+- Built a SQL lexer and recursive-descent parser for typed DDL, INSERT and SELECT with joins, MATCH, comparisons, ordering, limits and EXPLAIN. Tested quoted literals and invalid syntax.
 - Built a CLI for streaming JSON documents into a disk-backed BM25 index in checkpointed batches. Verified batch rollback, collision handling and bounded top-K ranking with hand-scored repeated terms and ties (runs 069–074).
 - Built a disk B+ tree with linked leaves, splits, merges and page recycling. Matched 900 point and 900 range queries to a reference set during randomized updates at three fanouts (run 066).
 - Implemented heap compaction and overflow-page recycling. Verified snapshot isolation across deletion and reuse of the same page IDs.
@@ -99,6 +101,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Parse joins and ordered result limits.
+**Next commit.** Encode typed SQL values.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.

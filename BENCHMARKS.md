@@ -2381,3 +2381,24 @@ practical estimate (observed Q1): 30999.33 ns/op
 Practical / ideal throughput: 63.2%
 Current / practical throughput: 98.3%
 ```
+
+## 081 · Parse joins and ordered result limits
+
+Represent a two-table equijoin, one optional sort key and a nonnegative integer limit. Test clause order and a ranked join with qualified names. 86 tests passed.
+
+Lexing the same warm SQL string skips grammar checks, literal conversion and abstract syntax tree construction.
+
+```sh
+python3 -m bench.measure 'Parse joins and ordered result limits' 'from pydb_vm.sql.lexer import lex, _TOKEN; sql = "EXPLAIN SELECT a.id, b.msg FROM a JOIN b ON a.id = b.id WHERE MATCH(b.msg, '"'"'error'"'"') ORDER BY score DESC LIMIT 10"; from pydb_vm.sql.parser import parse' 'parse(sql)' 'lex(sql)' -n 1000 -g 1
+```
+
+```text
+Parse joins and ordered result limits
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 42314.49 ns/op (range 41020.40–43361.79)
+ideal: 29867.31 ns/op (range 28248.10–46090.15)
+practical estimate (observed Q1): 42128.66 ns/op
+Practical / ideal throughput: 70.9%
+Current / practical throughput: 99.6%
+```
