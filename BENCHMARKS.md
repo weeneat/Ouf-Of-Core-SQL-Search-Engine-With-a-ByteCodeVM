@@ -1932,3 +1932,42 @@ practical estimate (observed Q1): 32733.81 ns/op
 Practical / ideal throughput: 6.8%
 Current / practical throughput: 99.6%
 ```
+
+## 068 · Persist full-text index metadata
+
+Create a term heap and three B+ trees under one metadata page. Verify that a new snapshot reopens the empty index. 73 tests passed.
+
+Reopen the empty index on a warm snapshot of a checkpointed database. The proxy reads only the document count, skipping metadata checks and opening the component trees.
+
+```sh
+python3 -m bench.measure 'Persist full-text index metadata' 'import tempfile
+from pathlib import Path
+from pydb_vm.database import Database
+from pydb_vm.index.text import TextIndex, META
+folder = tempfile.TemporaryDirectory(dir=".")
+path = Path(folder.name)
+db = Database(path / "docs")
+docs = [(9, "coffee milk"), (5, "tea coffee"), (3, "tea tea")]
+with db.transaction() as tx:
+    idx = TextIndex.create(tx)
+    root = idx.metadata
+db.checkpoint()
+from pydb_vm.io_layer.snapshot import Snapshot
+data = db.path.open("rb")
+wal = db.log.open("rb")
+offsets = tempfile.TemporaryFile(dir=folder.name)
+snap = Snapshot(data.fileno(), wal.fileno(), offsets.fileno(), db.log.stat().st_size, db.pool)
+idx = TextIndex(snap, root)
+assert idx.doc_count == META.unpack_from(snap.read(root))[-3]' 'TextIndex(snap, root).doc_count' 'META.unpack_from(snap.read(root))[-3]' -n 128 -g 1
+```
+
+```text
+Persist full-text index metadata
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 128 × 1 ops per trial
+current: 25646.16 ns/op (range 15380.11–29601.59)
+ideal: 4781.05 ns/op (range 2746.07–5258.44)
+practical estimate (observed Q1): 18448.65 ns/op
+Practical / ideal throughput: 25.9%
+Current / practical throughput: 71.9%
+```
