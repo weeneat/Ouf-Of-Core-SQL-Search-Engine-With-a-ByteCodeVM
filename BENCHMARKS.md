@@ -3121,3 +3121,44 @@ practical estimate (observed Q1): 74157697.50 ns/op
 Practical / ideal throughput: 3.8%
 Current / practical throughput: 94.5%
 ```
+
+## 108 · Generate and verify synthetic log batches
+
+Generate fixed-size ASCII logs with controlled keyword frequencies. Verify every inserted timestamp and body from a new snapshot after checkpoint, exercising eviction with a four-frame test pool. 114 tests passed.
+
+Insert and read back three 8 KiB logs in one checkpointed batch using an eight-frame pool. Table creation is outside the clock. The proxy generates, writes, syncs and checks the same ASCII bytes at known offsets in a flat file. It skips SQL tuple encoding, overflow chains, index maintenance, locking, WAL and checkpoint replacement.
+
+```sh
+python3 -m bench.measure 'Generate and verify synthetic log batches' 'from tempfile import TemporaryDirectory, TemporaryFile
+from pydb_vm.database import Database
+from pydb_vm.sql.storage import Table
+from bench.corpus import log_body
+import os
+folder = TemporaryDirectory(dir=".")
+db = Database(folder.name + "/db", pool_capacity=8)
+file = TemporaryFile(dir=folder.name)
+fd = file.fileno()
+def direct(stamps):
+    for ts in stamps:
+        os.pwrite(fd, log_body(ts, 8192).encode("ascii"), ts*8192)
+    os.fsync(fd)
+    for ts in stamps:
+        if os.pread(fd, 8192, ts*8192).decode("ascii") != log_body(ts, 8192):
+            raise RuntimeError
+from bench.corpus import _batch
+with db.transaction() as tx:
+    Table.create(tx, "logs", (("ts", "int"), ("body", "text")))
+db.checkpoint()
+stamps = range(31, 34)' '_batch(db, stamps, 8192)' 'direct(stamps)' -n 1 -g 3
+```
+
+```text
+Generate and verify synthetic log batches
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 3 groups × 1 × 1 ops per trial
+current: 9233637.99 ns/op (range 7940819.00–10662151.67)
+ideal: 701135.33 ns/op (range 678922.32–758979.66)
+practical estimate (observed Q1): 8515196.01 ns/op
+Practical / ideal throughput: 8.2%
+Current / practical throughput: 92.2%
+```
