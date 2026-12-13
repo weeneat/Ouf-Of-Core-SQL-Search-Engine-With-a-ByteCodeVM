@@ -385,3 +385,31 @@ practical estimate (observed Q1): 3078.30 ns/op
 Practical / ideal throughput: 62.7%
 Current / practical throughput: 95.5%
 ```
+
+## 027 · Read complete log frames by offset
+
+Retry short positional reads and recognize an incomplete final frame. 32 tests passed.
+
+Read the first 4,116 bytes of a warm log. One pread skips length discovery, retries, CRC and deserialization.
+
+```sh
+python3 -m bench.measure 'Read complete log frames by offset' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)
+f=tempfile.TemporaryFile(dir=".")
+fd=f.fileno()
+os.pwrite(fd,tx,0)' 'w.read_frame_at(fd,0)' 'os.pread(fd,4116,0)' -n 500 -g 1
+```
+
+```text
+Read complete log frames by offset
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 500 × 1 ops per trial
+current: 5950.76 ns/op (range 5762.27–6041.53)
+ideal: 645.42 ns/op (range 627.37–660.63)
+practical estimate (observed Q1): 5884.47 ns/op
+Practical / ideal throughput: 11.0%
+Current / practical throughput: 98.9%
+```

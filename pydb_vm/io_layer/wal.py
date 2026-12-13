@@ -1,4 +1,5 @@
 """Checksummed page-image and commit records for the write-ahead log."""
+import os
 from struct import Struct
 from zlib import crc32
 
@@ -29,3 +30,29 @@ def decode_frame(raw: bytes) -> tuple[bytes, int, int, bytes]:
     if CHECKSUM.unpack_from(raw, len(body))[0] != crc32(body):
         raise ValueError("WAL checksum mismatch")
     return kind, lsn, number, bytes(body[PREFIX.size:])
+
+
+def _pread(fd, size, offset):
+    """Read up to size bytes, retrying short positional reads until EOF."""
+    data = bytearray()
+    while len(data) < size:
+        chunk = os.pread(fd, size - len(data), offset + len(data))
+        if not chunk:
+            break
+        data.extend(chunk)
+    return bytes(data)
+
+
+def read_frame_at(fd: int, offset: int):
+    """Return (decoded frame, next offset), or None at an incomplete tail."""
+    header = _pread(fd, PREFIX.size, offset)
+    if len(header) < PREFIX.size:
+        return None
+    kind, _, _ = PREFIX.unpack(header)
+    if kind not in (IMAGE, COMMIT):
+        raise ValueError("unknown WAL record type")
+    size = CHECKSUM.size + (PAGE_SIZE if kind == IMAGE else 0)
+    tail = _pread(fd, size, offset + PREFIX.size)
+    if len(tail) < size:
+        return None
+    return decode_frame(header + tail), offset + PREFIX.size + size
