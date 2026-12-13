@@ -109,7 +109,7 @@ class TextIndex:
         for doc_id, frequency in self._postings(term_id):
             yield doc_id, frequency, weight
 
-    def _scores(self, query):
+    def scores(self, query):
         if not self.total_length:
             return
         average = self.total_length / self.doc_count
@@ -125,7 +125,7 @@ class TextIndex:
         """Return top (document ID, score) pairs, breaking ties by smallest ID."""
         if limit < 0:
             raise ValueError("negative result limit")
-        return nsmallest(limit, self._scores(query), key=lambda hit: (-hit[1], hit[0]))
+        return nsmallest(limit, self.scores(query), key=lambda hit: (-hit[1], hit[0]))
 
     def add_many(self, documents):
         """Consume (document ID, text) pairs one document at a time."""

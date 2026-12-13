@@ -78,3 +78,21 @@ class Table:
     def get(self, rid):
         """Fetch a packed page/slot ID from this table's scan or index."""
         return decode(self.columns, self.heap.get(divmod(rid, 1 << 16)))
+
+    def _index(self, column, kind):
+        if (column, kind) not in self.columns:
+            raise ValueError(f"expected {kind} column {column}")
+        return self.indexes[column]
+
+    def range(self, column, low, high):
+        index = BPlusTree(self.view, self._index(column, "int"))
+        for _, rid in index.scan(low, high):
+            yield rid, self.get(rid)
+
+    def rank(self, column, query, limit):
+        index = TextIndex(self.view, self._index(column, "text"))
+        return index.rank(query, limit)
+
+    def scores(self, column, query):
+        index = TextIndex(self.view, self._index(column, "text"))
+        return index.scores(query)

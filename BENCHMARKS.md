@@ -2519,3 +2519,31 @@ practical estimate (observed Q1): 6747.99 ns/op
 Practical / ideal throughput: 17.2%
 Current / practical throughput: 97.7%
 ```
+
+## 087 · Expose integer range and ranked text cursors
+
+Retrieve duplicates by integer key. Compare a tied top-one result to all hits and reject incorrect column types. 92 tests passed.
+
+Retrieve four of 32 rows through an integer range with a warm eight-frame pool. The proxy fetches rows by the four known identifiers and skips index traversal.
+
+```sh
+python3 -m bench.measure 'Expose integer range and ranked text cursors' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+    for i in range(32):
+        table.insert((i,0.5,"alert" if i%8==0 else "ok"))
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs"); rids=[rid for rid,row in table.scan() if 4<=row[0]<=7]' 'list(table.range("ts",4,7))' '[(rid,table.get(rid)) for rid in rids]' -n 100 -g 1
+```
+
+```text
+Expose integer range and ranked text cursors
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 100 × 1 ops per trial
+current: 52745.19 ns/op (range 52106.14–81394.60)
+ideal: 30087.92 ns/op (range 28185.66–47077.50)
+practical estimate (observed Q1): 52427.78 ns/op
+Practical / ideal throughput: 57.4%
+Current / practical throughput: 99.4%
+```

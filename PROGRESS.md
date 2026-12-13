@@ -81,6 +81,7 @@
 | 084 · Validate SQL catalog entries | Reject empty or duplicate columns, unsupported types, invalid identifiers and unrelated heaps without the SQL signature. 89 tests passed. | [Run 084](BENCHMARKS.md#084--validate-sql-catalog-entries) |
 | 085 · Create and reopen indexed SQL tables | Reserve heap root zero for versioned catalog entries. Reopen two distinct schemas after checkpoint and check automatic integer and text index roots. 90 tests passed. | [Run 085](BENCHMARKS.md#085--create-and-reopen-indexed-sql-tables) |
 | 086 · Insert typed records and update all column indexes | Pack page and slot into one row ID. Compare reopened scans and direct fetches against inline and 15,000-byte overflow rows. 91 tests passed. | [Run 086](BENCHMARKS.md#086--insert-typed-records-and-update-all-column-indexes) |
+| 087 · Expose integer range and ranked text cursors | Retrieve duplicates by integer key. Compare a tied top-one result to all hits and reject incorrect column types. 92 tests passed. | [Run 087](BENCHMARKS.md#087--expose-integer-range-and-ranked-text-cursors) |
 
 ## Current résumé bullets
 
@@ -106,6 +107,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Expose integer range and ranked text cursors.
+**Next commit.** Verify SQL index rollback and snapshot isolation.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.

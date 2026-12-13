@@ -75,3 +75,17 @@ class SQLTables(unittest.TestCase):
             logs = Table.open(snapshot, "logs")
             self.assertEqual(list(logs.scan()), list(zip(rids, rows)))
             self.assertEqual([logs.get(rid) for rid in rids], rows)
+
+    def test_column_indexes(self):
+        from pydb_vm.sql.storage import Table
+
+        with self.db.transaction() as tx:
+            logs = Table.create(tx, "logs", COLUMNS)
+            ids = [logs.insert(row) for row in [(4, 2, "sky"), (4, 1, "snow"), (1, 3, "sky")]]
+        with self.db.snapshot() as view:
+            logs = Table.open(view, "logs")
+            self.assertEqual([rid for rid, _ in logs.range("ts", 4, 5)], ids[:2])
+            self.assertEqual([rid for rid, _ in logs.scores("body", "sky")], ids[::2])
+            self.assertEqual(logs.rank("body", "sky", 1)[0][0], ids[0])
+            self.assertRaises(ValueError, logs.rank, "cost", "x", 1)
+            self.assertRaises(ValueError, list, logs.range("body", 4, 5))
