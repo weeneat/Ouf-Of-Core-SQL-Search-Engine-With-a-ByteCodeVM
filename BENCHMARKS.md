@@ -614,3 +614,33 @@ practical estimate (observed Q1): 631927.25 ns/op
 Practical / ideal throughput: 98.6%
 Current / practical throughput: 99.9%
 ```
+
+## 035 · Kill checkpoint workers around replacement
+
+Interrupt checkpoint processing and kill after replacement. Repeat recovery and check database contents. Timings exclude fault injection. 41 tests passed.
+
+Checkpoint one committed 4 KiB image. Direct database write and fsync omit validation, WAL reads, the durable anchor, rename and directory sync.
+
+```sh
+python3 -m bench.measure 'Kill checkpoint workers around replacement' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)
+d=tempfile.TemporaryDirectory(dir=".")
+path=d.name+"/wal"
+with open(path,"wb") as log: log.write(tx)
+db=tempfile.TemporaryFile(dir=d.name)
+target=db.fileno()' 'w.checkpoint(path,target)' 'os.pwrite(target,page,0); os.fsync(target)' -n 1 -g 5
+```
+
+```text
+Kill checkpoint workers around replacement
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 5 groups × 1 × 1 ops per trial
+current: 2207146.59 ns/op (range 2078183.39–3647356.39)
+ideal: 647963.01 ns/op (range 625888.60–689812.80)
+practical estimate (observed Q1): 2083252.00 ns/op
+Practical / ideal throughput: 31.1%
+Current / practical throughput: 94.4%
+```
