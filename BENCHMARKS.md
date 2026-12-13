@@ -212,3 +212,25 @@ practical estimate (observed Q1): 55265287.50 ns/op
 Practical / ideal throughput: 29.8%
 Current / practical throughput: 99.5%
 ```
+
+## 020 · Pin pages in a bounded buffer pool
+
+Share a resident frame across nested readers and release pins on exceptions. 25 tests passed.
+
+Read a single byte on a warm 4 KiB hit. Direct access skips pinning, view lifetime and error handling. At most 8,192 frame slots are admitted.
+
+```sh
+python3 -m bench.measure 'Pin pages in a bounded buffer pool' 'import tempfile,os; from pydb_vm.buffer.pool import BufferPool; f=tempfile.TemporaryFile(dir="."); fd=f.fileno(); f.truncate(4096); pool=BufferPool(fd,1)
+with pool.pin(0): pass' 'with pool.pin(0) as page: page[0]' 'pool.frames[0].data[0]' -n 1000 -g 1
+```
+
+```text
+Pin pages in a bounded buffer pool
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 1678.69 ns/op (range 1610.20–1716.62)
+ideal: 51.49 ns/op (range 49.60–54.68)
+practical estimate (observed Q1): 1650.51 ns/op
+Practical / ideal throughput: 3.1%
+Current / practical throughput: 98.3%
+```
