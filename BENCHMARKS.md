@@ -2210,3 +2210,48 @@ practical estimate (observed Q1): 7634811.67 ns/op
 Practical / ideal throughput: 16.5%
 Current / practical throughput: 98.8%
 ```
+
+## 074 · Create and query text indexes from the CLI
+
+Create an index, ingest a JSON line and query by metadata ID across three separate processes. 79 tests passed.
+
+Start a fresh CLI process, rank three checkpointed documents and capture two JSON hits. Files are warm in the Linux page cache. The proxy also launches a subprocess and transfers the same output bytes, using cat to omit Python startup, database access, ranking and JSON encoding.
+
+```sh
+python3 -m bench.measure 'Create and query text indexes from the CLI' 'import tempfile
+from pathlib import Path
+from pydb_vm.database import Database
+from pydb_vm.index.text import TextIndex, META
+folder = tempfile.TemporaryDirectory(dir=".")
+path = Path(folder.name)
+db = Database(path / "docs")
+docs = [(9, "coffee milk"), (5, "tea coffee"), (3, "tea tea")]
+with db.transaction() as tx:
+    idx = TextIndex.create(tx)
+    root = idx.metadata
+    for pair in docs:
+        idx.add(*pair)
+db.checkpoint()
+from pydb_vm.io_layer.snapshot import Snapshot
+data = db.path.open("rb")
+wal = db.log.open("rb")
+offsets = tempfile.TemporaryFile(dir=folder.name)
+snap = Snapshot(data.fileno(), wal.fileno(), offsets.fileno(), db.log.stat().st_size, db.pool)
+idx = TextIndex(snap, root)
+import json, subprocess, sys
+expected = path / "expected"
+expected.write_text(json.dumps(idx.rank("tea coffee", 2)) + "\n")
+args = [sys.executable, "-m", "pydb_vm.text_cli", "query", str(db.path), str(root), "tea coffee", "--limit", "2"]
+assert subprocess.check_output(args) == expected.read_bytes()' 'subprocess.check_output(args)' 'subprocess.check_output(["cat", expected])' -n 1 -g 2
+```
+
+```text
+Create and query text indexes from the CLI
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 2 groups × 1 × 1 ops per trial
+current: 79123884.00 ns/op (range 72530797.49–87176934.50)
+ideal: 3229340.49 ns/op (range 2733863.00–3916845.51)
+practical estimate (observed Q1): 76439877.00 ns/op
+Practical / ideal throughput: 4.2%
+Current / practical throughput: 96.6%
+```

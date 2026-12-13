@@ -96,3 +96,15 @@ class DiskTextTests(unittest.TestCase):
         self.assertEqual(ingest(self.db, self.root, ((i, "b") for i in (3, 4, 5)), 2), 3)
         with self.db.snapshot() as snapshot:
             self.assertEqual(TextIndex(snapshot, self.root).doc_count, 5)
+
+    def test_cli_ingest_and_query(self):
+        import json
+        import subprocess
+        import sys
+        cli = [sys.executable, "-m", "pydb_vm.text_cli"]
+        path = str(self.db.path)
+        root = subprocess.check_output([*cli, "create", path], text=True).strip()
+        count = subprocess.check_output([*cli, "ingest", path, root], input='[7, "tea"]\n', text=True)
+        self.assertEqual(count.strip(), "1")
+        results = subprocess.check_output([*cli, "query", path, root, "tea"])
+        self.assertEqual(json.loads(results)[0][0], 7)
