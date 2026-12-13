@@ -73,7 +73,22 @@ class BPlusTree:
         return (record_id for _, record_id in self.scan(key, key))
 
     def _allocate(self):
-        return self.pages.allocate()
+        if not self.free:
+            return self.pages.allocate()
+        page_id = self.free
+        owner, _, tag, _, nxt, _ = META.unpack_from(self.pages.read(page_id))
+        if tag != b"BPF1" or owner != page_id or nxt == page_id:
+            raise ValueError("invalid B+ tree free list")
+        self.free = nxt
+        self._write_meta()
+        return page_id
+
+    def _release(self, page_id):
+        page = bytearray(PAGE_SIZE)
+        META.pack_into(page, 0, page_id, 0, b"BPF1", 0, self.free, 0)
+        self.pages.write(page_id, page)
+        self.free = page_id
+        self._write_meta()
 
     def _split(self, page_id, node):
         """Write two balanced halves, repairing the former successor's back link."""

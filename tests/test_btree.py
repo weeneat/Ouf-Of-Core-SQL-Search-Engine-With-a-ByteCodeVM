@@ -68,3 +68,12 @@ class TreeTests(unittest.TestCase):
         reopened = BPlusTree(self.pages, t.metadata)
         self.assertEqual(list(reopened.scan(0, 4)), sorted(pairs))
         self.assertEqual(list(reopened.lookup(3)), sorted(r for k, r in pairs if k == 3))
+
+    def test_reuse_unlinked_nodes_after_reopen(self):
+        t = self.tree
+        first, second = t._allocate(), t._allocate()
+        t._release(first)
+        t._release(second)
+        opened = BPlusTree(self.pages, t.metadata)
+        self.assertEqual([opened._allocate(), opened._allocate()], [second, first])
+        self.assertEqual(opened.free, 0)

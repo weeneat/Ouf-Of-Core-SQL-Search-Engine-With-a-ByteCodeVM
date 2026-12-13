@@ -1705,3 +1705,55 @@ practical estimate (observed Q1): 115864.87 ns/op
 Practical / ideal throughput: 13.8%
 Current / practical throughput: 90.5%
 ```
+
+## 063 · Reuse released B+ tree pages
+
+Store freed node IDs in a persistent chain and verify last-in, first-out reuse after reopen. 67 tests passed.
+
+Allocate one previously released node. Each call starts with a fresh file fixture and uses the raw pager without WAL sync. The proxy writes precomputed changed pages at known offsets, omitting navigation, allocation, encoding and intermediate writes.
+
+```sh
+python3 -m bench.measure 'Reuse released B+ tree pages' 'from pydb_vm.index.node import Node, HEADER, LEAF, BRANCH, ITEM, MAX_FANOUT
+import os
+from tempfile import TemporaryFile
+from functools import partial
+from types import SimpleNamespace
+from pydb_vm.index.btree import BPlusTree, META
+from pydb_vm.io_layer.pager import allocate_page, read_page, write_page
+file = TemporaryFile(dir=".")
+fd = file.fileno()
+pages = SimpleNamespace(allocate=partial(allocate_page, fd),
+    read=partial(read_page, fd), write=partial(write_page, fd))
+def prepare():
+    file.truncate(0)
+    t = BPlusTree.create(pages, 3)
+    t._release(t._allocate())
+    return lambda: t._allocate()
+def image():
+    return os.pread(fd, os.fstat(fd).st_size, 0)
+probe = prepare()
+old = image()
+expected = probe()
+new = image()
+changed = [(i, new[i:i+4096]) for i in range(0, len(new), 4096)
+           if old[i:i+4096] != new[i:i+4096]]
+def install():
+    for pos, frame in changed:
+        os.pwrite(fd, frame, pos)
+    return expected
+prepare()
+assert install() == expected and image() == new
+act = prepare()
+assert image() == old' 'act()' 'install()' -n 1 -g 16
+```
+
+```text
+Reuse released B+ tree pages
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 16 groups × 1 × 1 ops per trial
+current: 11081.94 ns/op (range 9357.00–13706.06)
+ideal: 4279.62 ns/op (range 3175.31–5464.69)
+practical estimate (observed Q1): 10868.81 ns/op
+Practical / ideal throughput: 39.4%
+Current / practical throughput: 98.1%
+```
