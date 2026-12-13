@@ -105,3 +105,44 @@ class TreeTests(unittest.TestCase):
         opened = BPlusTree(self.pages, t.metadata)
         self.assertEqual(opened._read(opened.root), Node(LEAF, []))
         self.assertTrue(opened.insert(-1, 9))
+
+    def test_randomized_ranges_against_reference(self):
+        from random import Random
+        rng = Random(513)
+        for fanout in (3, 4, 5):
+            t = BPlusTree.create(self.pages, fanout)
+            expected = set()
+            for _ in range(300):
+                pair = rng.randrange(-7, 8), rng.randrange(13)
+                if rng.getrandbits(1):
+                    self.assertEqual(t.insert(*pair), pair not in expected)
+                    expected.add(pair)
+                else:
+                    self.assertEqual(t.delete(*pair), pair in expected)
+                    expected.discard(pair)
+                low, high = sorted(rng.sample(range(-8, 9), 2))
+                self.assertEqual(list(t.scan(low, high)), sorted(p for p in expected if low <= p[0] <= high))
+                self.assertEqual(list(t.lookup(low)), sorted(r for k, r in expected if k == low))
+            self.check_structure(t, expected)
+
+    def check_structure(self, t, expected):
+        leaves, depths, seen = [], set(), set()
+        def visit(page_id, depth):
+            self.assertNotIn(page_id, seen)
+            seen.add(page_id)
+            node = t._read(page_id)
+            if page_id != t.root:
+                self.assertGreaterEqual(len(node.items), (t.capacity + 1) // 2)
+            if node.kind == LEAF:
+                leaves.append((page_id, node))
+                depths.add(depth)
+            else:
+                for key, rid, child_id in node.items:
+                    self.assertEqual(visit(child_id, depth + 1), (key, rid))
+            return node.items[0][:2] if node.items else None
+        visit(t.root, 0)
+        self.assertEqual(len(depths), 1)
+        ids = [0] + [page_id for page_id, _ in leaves] + [0]
+        for i, (_, leaf) in enumerate(leaves, 1):
+            self.assertEqual((leaf.prev, leaf.next), (ids[i - 1], ids[i + 1]))
+        self.assertEqual([pair for _, leaf in leaves for pair in leaf.items], sorted(expected))

@@ -1870,3 +1870,42 @@ practical estimate (observed Q1): 53234.88 ns/op
 Practical / ideal throughput: 13.0%
 Current / practical throughput: 90.8%
 ```
+
+## 066 · Verify randomized B+ tree updates
+
+Run 900 seeded insert or delete attempts at fanouts 3, 4 and 5. Check a point lookup and range after every attempt, then validate occupancy, uniform depth, separators and leaf links for each final tree. 70 tests passed.
+
+Materialize an inclusive range from 47 pairs at fanout three with warm file pages. The proxy decodes an already contiguous buffer of qualifying pairs, skipping tree descent, page reads and filtering.
+
+```sh
+python3 -m bench.measure 'Verify randomized B+ tree updates' 'from pydb_vm.index.node import Node, HEADER, LEAF, BRANCH, ITEM, MAX_FANOUT
+import os
+from tempfile import TemporaryFile
+from functools import partial
+from types import SimpleNamespace
+from pydb_vm.index.btree import BPlusTree, META
+from pydb_vm.io_layer.pager import allocate_page, read_page, write_page
+file = TemporaryFile(dir=".")
+fd = file.fileno()
+pages = SimpleNamespace(allocate=partial(allocate_page, fd),
+    read=partial(read_page, fd), write=partial(write_page, fd))
+t = BPlusTree.create(pages, 3)
+pairs = [(i%13 - 6, i) for i in range(47)]
+for pair in pairs:
+    t.insert(*pair)
+expected = sorted(p for p in pairs if -1 <= p[0] <= 1)
+layout = ITEM[LEAF]
+span = b"".join(layout.pack(*p) for p in expected)
+assert list(t.scan(-1, 1)) == list(layout.iter_unpack(span))' 'list(t.scan(-1, 1))' 'list(layout.iter_unpack(span))' -n 128 -g 1
+```
+
+```text
+Verify randomized B+ tree updates
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 128 × 1 ops per trial
+current: 69271.33 ns/op (range 64859.33–78298.22)
+ideal: 623.50 ns/op (range 600.94–687.20)
+practical estimate (observed Q1): 67545.20 ns/op
+Practical / ideal throughput: 0.9%
+Current / practical throughput: 97.5%
+```
