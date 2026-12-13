@@ -360,3 +360,28 @@ practical estimate (observed Q1): 1842.36 ns/op
 Practical / ideal throughput: 2.8%
 Current / practical throughput: 98.2%
 ```
+
+## 026 · Encode and verify CRC32 log frames
+
+Round-trip a page and commit marker. Reject bad tags, lengths and bit flips. 31 tests passed.
+
+Decode a warm 4,116-byte image. The checksum-only proxy skips header and trailer decoding, checks and the 4 KiB payload copy.
+
+```sh
+python3 -m bench.measure 'Encode and verify CRC32 log frames' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)' 'w.decode_frame(raw)' 'w.crc32(memoryview(raw)[:-4])' -n 1500 -g 1
+```
+
+```text
+Encode and verify CRC32 log frames
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1500 × 1 ops per trial
+current: 3224.25 ns/op (range 3020.94–5811.25)
+ideal: 1931.12 ns/op (range 1795.35–3617.97)
+practical estimate (observed Q1): 3078.30 ns/op
+Practical / ideal throughput: 62.7%
+Current / practical throughput: 95.5%
+```

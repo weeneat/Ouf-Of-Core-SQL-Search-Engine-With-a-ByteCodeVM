@@ -1,0 +1,31 @@
+"""Checksummed page-image and commit records for the write-ahead log."""
+from struct import Struct
+from zlib import crc32
+
+from .page import PAGE_SIZE
+
+PREFIX = Struct("<4sQI")  # kind, transaction LSN, page number or commit page count
+CHECKSUM = Struct("<I")
+IMAGE, COMMIT = b"IMG1", b"CMT1"
+
+
+def frame(kind, lsn: int, number: int, payload: bytes = b"") -> bytes:
+    if kind not in (IMAGE, COMMIT) or len(payload) != (PAGE_SIZE if kind == IMAGE else 0):
+        raise ValueError("invalid WAL record type or payload length")
+    if not 0 < lsn < 2**64 or not 0 <= number < 2**32:
+        raise ValueError("WAL LSN or number out of range")
+    body = PREFIX.pack(kind, lsn, number) + payload
+    return body + CHECKSUM.pack(crc32(body))
+
+
+def decode_frame(raw: bytes) -> tuple[bytes, int, int, bytes]:
+    if len(raw) < PREFIX.size + CHECKSUM.size:
+        raise ValueError("short WAL record")
+    kind, lsn, number = PREFIX.unpack_from(raw)
+    expected = PREFIX.size + CHECKSUM.size + (PAGE_SIZE if kind == IMAGE else 0)
+    if kind not in (IMAGE, COMMIT) or not lsn or len(raw) != expected:
+        raise ValueError("invalid WAL record")
+    body = memoryview(raw)[:-CHECKSUM.size]
+    if CHECKSUM.unpack_from(raw, len(body))[0] != crc32(body):
+        raise ValueError("WAL checksum mismatch")
+    return kind, lsn, number, bytes(body[PREFIX.size:])
