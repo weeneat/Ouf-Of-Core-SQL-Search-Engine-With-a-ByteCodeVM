@@ -23,6 +23,16 @@ def scored(table, hits):
         yield (*table.get(rid), score)
 
 
+def joined(rows, left, table, right, filters):
+    key, kind = table.columns[right]
+    for row in rows:
+        value = row[left]
+        inner = table.range(key, value, value) if kind == "int" else table.scan()
+        for _, other in inner:
+            if other[right] == value and all(matches(other, *p) for p in filters):
+                yield row + other
+
+
 def run(program, tables):
     registers = {}
     pc = 0
@@ -48,6 +58,9 @@ def run(program, tables):
             hits = (table.scores(column, query) if limit is None
                     else table.rank(column, query, limit))
             registers[dest] = scored(table, hits)
+        elif op in ("INDEX_JOIN", "NESTED_LOOP"):
+            cursor, left, name, right, filters = args
+            registers[cursor] = joined(registers[cursor], left, tables[name], right, filters)
         elif op == "NEXT":
             cursor, dest = args
             row = next(registers[cursor], None)

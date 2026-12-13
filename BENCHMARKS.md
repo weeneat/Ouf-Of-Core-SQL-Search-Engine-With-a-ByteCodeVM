@@ -2687,3 +2687,36 @@ practical estimate (observed Q1): 67743.70 ns/op
 Practical / ideal throughput: 42.9%
 Current / practical throughput: 97.5%
 ```
+
+## 093 · Join rows with index probes and nested loops
+
+Preserve duplicate keys in an integer join and apply inner predicates before combining text-key matches. 99 tests passed.
+
+Probe four integer keys against 32 rows on a warm view. The proxy fetches the known matching row IDs and skips probes and comparisons.
+
+```sh
+python3 -m bench.measure 'Join rows with index probes and nested loops' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+    for i in range(32):
+        table.insert((i,0.5,"alert" if i%8==0 else "ok"))
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs")
+from pydb_vm.vm.machine import run
+tables={"logs":table}
+from pydb_vm.vm.machine import joined
+left=[(i,) for i in range(4)]
+rids=[rid for rid,row in table.range("ts",0,3)]' 'list(joined(left,0,table,0,()))' '[row+table.get(rid) for row,rid in zip(left,rids)]' -n 25 -g 1
+```
+
+```text
+Join rows with index probes and nested loops
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 25 × 1 ops per trial
+current: 126051.28 ns/op (range 120009.68–153687.72)
+ideal: 31765.80 ns/op (range 29719.28–51263.28)
+practical estimate (observed Q1): 122761.80 ns/op
+Practical / ideal throughput: 25.9%
+Current / practical throughput: 97.4%
+```

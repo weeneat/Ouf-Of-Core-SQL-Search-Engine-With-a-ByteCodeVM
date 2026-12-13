@@ -33,3 +33,14 @@ class MachineTests(unittest.TestCase):
         code[0] = ("BM25_SCORE", 0, "t", "body", "blue", 1)
         code[2] = ("COLUMN", 2, 1, 2)
         self.assertEqual(list(run(code, self.tables)), [(0.75,)])
+
+    def test_join_preserves_duplicates_and_filters_inner(self):
+        from pydb_vm.vm.machine import joined
+
+        table = SimpleNamespace(columns=(("k", "int"), ("label", "text")))
+        pairs = [(2, "a"), (2, "b"), (3, "a")]
+        table.range = lambda col, lo, hi: enumerate(p for p in pairs if p[0] == lo)
+        table.scan = lambda: enumerate(pairs)
+        self.assertEqual(list(joined([(2,)], 0, table, 0, ())), [(2, 2, "a"), (2, 2, "b")])
+        test = [(0, ">", 2, None)]
+        self.assertEqual(list(joined([("a",)], 0, table, 1, test)), [("a", 3, "a")])

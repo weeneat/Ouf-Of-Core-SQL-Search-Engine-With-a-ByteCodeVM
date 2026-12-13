@@ -87,6 +87,7 @@
 | 090 · Dispatch register bytecode over a row cursor | Open a cursor, advance to EOF and copy one column per row into a scalar result register. Reject unknown instructions. 96 tests passed. | [Run 090](BENCHMARKS.md#090--dispatch-register-bytecode-over-a-row-cursor) |
 | 091 · Apply predicates and limits to lazy cursors | Filter a range and inequality together, including a zero-row limit. 97 tests passed. | [Run 091](BENCHMARKS.md#091--apply-predicates-and-limits-to-lazy-cursors) |
 | 092 · Open range and BM25 cursors in the VM | Drive an inclusive index range or append the BM25 score to a fetched row. Test score projection. 98 tests passed. | [Run 092](BENCHMARKS.md#092--open-range-and-bm25-cursors-in-the-vm) |
+| 093 · Join rows with index probes and nested loops | Preserve duplicate keys in an integer join and apply inner predicates before combining text-key matches. 99 tests passed. | [Run 093](BENCHMARKS.md#093--join-rows-with-index-probes-and-nested-loops) |
 
 ## Current résumé bullets
 
@@ -113,6 +114,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Join matching rows by probing an integer index.
+**Next commit.** Resolve qualified SQL column names against table schemas.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.
