@@ -2402,3 +2402,24 @@ practical estimate (observed Q1): 42128.66 ns/op
 Practical / ideal throughput: 70.9%
 Current / practical throughput: 99.6%
 ```
+
+## 082 · Encode typed SQL values
+
+Enforce arity, signed 64-bit integers, finite doubles and length-prefixed UTF-8 text. Check the exact bytes of a mixed row. 87 tests passed.
+
+Encode one warm 25-byte mixed row. The proxy packs a known layout with pre-encoded text and skips validation and UTF-8 conversion.
+
+```sh
+python3 -m bench.measure 'Encode typed SQL values' 'import struct; from pydb_vm.sql.row import encode; cols=(("ts","int"),("cost","float"),("body","text")); values=(-24,0.125,"café")' 'encode(cols,values)' 'struct.pack("<qdI5s",-24,0.125,5,b"caf\xc3\xa9")' -n 1000 -g 1
+```
+
+```text
+Encode typed SQL values
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 1349.94 ns/op (range 1329.96–1399.74)
+ideal: 139.40 ns/op (range 125.03–150.16)
+practical estimate (observed Q1): 1345.64 ns/op
+Practical / ideal throughput: 10.4%
+Current / practical throughput: 99.7%
+```
