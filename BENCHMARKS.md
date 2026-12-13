@@ -2747,3 +2747,31 @@ practical estimate (observed Q1): 636.28 ns/op
 Practical / ideal throughput: 3.7%
 Current / practical throughput: 99.6%
 ```
+
+## 095 · Choose integer seek bounds and retain residual filters
+
+Translate strict integer comparisons into inclusive bounds, preserve other predicates and fall back to a scan for fractional bounds. 101 tests passed.
+
+Plan two prebound predicates. The proxy slices the known range and residual without checking types or choosing a cursor.
+
+```sh
+python3 -m bench.measure 'Choose integer seek bounds and retain residual filters' 'from pydb_vm.vm.machine import run
+from types import SimpleNamespace
+rows=[(i, i/2, "red" if i%8==0 else "blue") for i in range(32)]
+table=SimpleNamespace(columns=(("ts","int"),("cost","float"),("body","text")),scan=lambda:enumerate(rows))
+tables={"logs":table}
+from pydb_vm.sql.compiler import Schema,access
+schema=Schema(tables,"logs")
+predicates=[(1,">",0.0,None),(0,"between",4,8)]' 'access("logs",schema,predicates)' 'predicates[1][2:],predicates[:1]' -n 1000 -g 1
+```
+
+```text
+Choose integer seek bounds and retain residual filters
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 1170.48 ns/op (range 1128.55–1668.82)
+ideal: 111.08 ns/op (range 105.32–205.77)
+practical estimate (observed Q1): 1136.86 ns/op
+Practical / ideal throughput: 9.8%
+Current / practical throughput: 97.1%
+```

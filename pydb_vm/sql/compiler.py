@@ -27,3 +27,19 @@ class Schema:
             if bound is not None and isinstance(bound, str) != (kind == "text"):
                 raise ValueError("predicate type mismatch")
         return i, predicate.op, predicate.value, predicate.high
+
+
+def access(name, schema, predicates, indexes=True):
+    """Choose an integer range, retaining all remaining filters for the VM."""
+    if indexes:
+        for i, (column, op, value, high) in enumerate(predicates):
+            table, key, kind = schema.columns[column]
+            if table != name or kind != "int" or not isinstance(value, int):
+                continue
+            bottom, top = -(1 << 63), (1 << 63) - 1
+            bounds = {"=": (value, value), "<": (bottom, value - 1),
+                      "<=": (bottom, value), ">": (value + 1, top),
+                      ">=": (value, top), "between": (value, high)}
+            if op in bounds and isinstance(bounds[op][1], int):
+                return ("SEEK_GE", 0, name, key, *bounds[op]), predicates[:i] + predicates[i+1:]
+    return ("OPEN_CURSOR", 0, name), predicates
