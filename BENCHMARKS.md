@@ -1359,3 +1359,52 @@ practical estimate (observed Q1): 77293.00 ns/op
 Practical / ideal throughput: 14.1%
 Current / practical throughput: 87.9%
 ```
+
+## 055 · Preserve snapshot reads across page reuse
+
+Hold a snapshot across deletion and reuse of overflow pages, then compare old and new records. 59 tests passed.
+
+Read a 9,000-byte pre-delete snapshot after physical IDs were reused. Proxy joins its prelocated old payload slices.
+
+```sh
+python3 -m bench.measure 'Preserve snapshot reads across page reuse' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.database import Database
+database = Database(path)
+path.write_bytes(empty_page(0))
+
+from pydb_vm.io_layer.table import Heap
+from pydb_vm.io_layer.overflow import CAPACITY
+from contextlib import ExitStack
+payload=b"a"*9000
+with database.transaction() as tx:
+    h=Heap.create(tx)
+    root, rid = h.root, h.append(payload)
+stack=ExitStack()
+old_heap=Heap(stack.enter_context(database.snapshot()),root)
+with database.transaction() as tx:
+    h=Heap(tx,root)
+    h.delete(rid)
+    h.append(b"b"*9000)
+slices=[memoryview(payload)[i:i+CAPACITY] for i in range(0,len(payload),CAPACITY)]
+pass' 'old_heap.get(rid)' 'b'"'"''"'"'.join(slices)' -n 300 -g 1
+```
+
+```text
+Preserve snapshot reads across page reuse
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 20593.98 ns/op (range 19602.78–36355.05)
+ideal: 280.89 ns/op (range 255.58–476.70)
+practical estimate (observed Q1): 19737.68 ns/op
+Practical / ideal throughput: 1.4%
+Current / practical throughput: 95.8%
+```
