@@ -2720,3 +2720,30 @@ practical estimate (observed Q1): 122761.80 ns/op
 Practical / ideal throughput: 25.9%
 Current / practical throughput: 97.4%
 ```
+
+## 094 · Bind SQL names and check predicate types
+
+Reject ambiguous columns and invalid endpoints before execution. Resolve a qualified right-hand join key. 100 tests passed.
+
+Resolve one qualified reference among three warm columns. An offset lookup skips name matching and ambiguity detection.
+
+```sh
+python3 -m bench.measure 'Bind SQL names and check predicate types' 'from pydb_vm.vm.machine import run
+from types import SimpleNamespace
+rows=[(i, i/2, "red" if i%8==0 else "blue") for i in range(32)]
+table=SimpleNamespace(columns=(("ts","int"),("cost","float"),("body","text")),scan=lambda:enumerate(rows))
+tables={"logs":table}
+from pydb_vm.sql.compiler import Schema
+schema=Schema(tables,"logs")' 'schema.resolve("logs.body")' 'schema.columns[2][1]' -n 1000 -g 1
+```
+
+```text
+Bind SQL names and check predicate types
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 639.12 ns/op (range 633.99–660.51)
+ideal: 23.60 ns/op (range 23.30–24.43)
+practical estimate (observed Q1): 636.28 ns/op
+Practical / ideal throughput: 3.7%
+Current / practical throughput: 99.6%
+```
