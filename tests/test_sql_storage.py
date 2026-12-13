@@ -62,3 +62,16 @@ class SQLTables(unittest.TestCase):
             self.assertEqual(logs.columns, COLUMNS)
             self.assertEqual(logs.indexes.keys(), {"ts", "body"})
             self.assertEqual(Table.open(view, "other").indexes, {})
+
+    def test_rows(self):
+        from pydb_vm.sql.storage import Table
+
+        rows = [(5, 2.5, "café"), (-4, 0.0, "long " * 3000)]
+        with self.db.transaction() as tx:
+            logs = Table.create(tx, "logs", COLUMNS)
+            self.assertRaises(ValueError, logs.insert, (5,))
+            rids = [logs.insert(row) for row in rows]
+        with self.db.snapshot() as snapshot:
+            logs = Table.open(snapshot, "logs")
+            self.assertEqual(list(logs.scan()), list(zip(rids, rows)))
+            self.assertEqual([logs.get(rid) for rid in rids], rows)

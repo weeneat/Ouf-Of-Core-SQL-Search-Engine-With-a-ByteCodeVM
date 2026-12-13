@@ -2491,3 +2491,31 @@ practical estimate (observed Q1): 30786.25 ns/op
 Practical / ideal throughput: 11.0%
 Current / practical throughput: 97.9%
 ```
+
+## 086 · Insert typed records and update all column indexes
+
+Pack page and slot into one row ID. Compare reopened scans and direct fetches against inline and 15,000-byte overflow rows. 91 tests passed.
+
+Fetch the first of 32 indexed records in a warm snapshot. The proxy decodes its known bytes and omits the page lookup and visibility check.
+
+```sh
+python3 -m bench.measure 'Insert typed records and update all column indexes' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+    for i in range(32):
+        table.insert((i,0.5,"alert" if i%8==0 else "ok"))
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs"); rid=next(table.scan())[0]; raw=table.heap.get(divmod(rid,1<<16)); from pydb_vm.sql.row import decode' 'table.get(rid)' 'decode(cols,raw)' -n 500 -g 1
+```
+
+```text
+Insert typed records and update all column indexes
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 500 × 1 ops per trial
+current: 6905.80 ns/op (range 6647.12–11668.24)
+ideal: 1158.61 ns/op (range 1085.98–2023.95)
+practical estimate (observed Q1): 6747.99 ns/op
+Practical / ideal throughput: 17.2%
+Current / practical throughput: 97.7%
+```

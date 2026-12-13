@@ -58,3 +58,23 @@ class Table:
         if record is None:
             raise ValueError(f"unknown table {name}")
         return cls(view, *record)
+
+    def insert(self, values):
+        payload = encode(self.columns, values)
+        with self.view.mutation():
+            page, slot = self.heap.append(payload)
+            rid = (page << 16) | slot
+            for (key, kind), value in zip(self.columns, values):
+                if kind == "int":
+                    BPlusTree(self.view, self.indexes[key]).insert(value, rid)
+                elif kind == "text":
+                    TextIndex(self.view, self.indexes[key]).add(rid, value)
+            return rid
+
+    def scan(self):
+        for (page, slot), raw in self.heap.scan():
+            yield (page << 16) | slot, decode(self.columns, raw)
+
+    def get(self, rid):
+        """Fetch a packed page/slot ID from this table's scan or index."""
+        return decode(self.columns, self.heap.get(divmod(rid, 1 << 16)))
