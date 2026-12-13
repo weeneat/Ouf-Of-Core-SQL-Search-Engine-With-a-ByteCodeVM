@@ -644,3 +644,34 @@ practical estimate (observed Q1): 2083252.00 ns/op
 Practical / ideal throughput: 31.1%
 Current / practical throughput: 94.4%
 ```
+
+## 036 · Share a deterministic WAL crash injector
+
+Require the exact SIGKILL exit status and exercise the reusable child harness. 41 tests passed.
+
+Process latency with one child killed after syncing a page and parent reopening its WAL. Fork, immediate SIGKILL and reap skip the mock, writes, fsync and recovery.
+
+```sh
+python3 -m bench.measure 'Share a deterministic WAL crash injector' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)
+f=tempfile.TemporaryFile(dir=".")
+fd=f.fileno()
+writer=w.WalWriter(fd)
+from bench.wal_faults import run_killed, killed_commit
+import signal
+def stop(): os.kill(os.getpid(), signal.SIGKILL)' 'run_killed(killed_commit,writer,[(0,page)],"synced"); assert w.WalWriter(fd).lsn==2' 'run_killed(stop)' -n 1 -g 3
+```
+
+```text
+Share a deterministic WAL crash injector
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 3 groups × 1 × 1 ops per trial
+current: 3426601.00 ns/op (range 3166226.01–3866431.01)
+ideal: 1616104.99 ns/op (range 1514369.66–2172186.66)
+practical estimate (observed Q1): 3308053.99 ns/op
+Practical / ideal throughput: 48.9%
+Current / practical throughput: 96.5%
+```
