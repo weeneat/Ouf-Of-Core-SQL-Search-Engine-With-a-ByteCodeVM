@@ -586,3 +586,31 @@ practical estimate (observed Q1): 97578.88 ns/op
 Practical / ideal throughput: 9.5%
 Current / practical throughput: 98.0%
 ```
+
+## 034 · Kill writers at three commit boundaries
+
+Kill a writer after one image, inside a commit marker and after sync. Verify the recovered outcomes separately from the commit timing. 40 tests passed.
+
+Append and fsync one 4,136-byte transaction on an empty file. The proxy issues one write of precomputed bytes and fsync, skipping validation, stamping, framing and retries. Sync latency depends on storage and background traffic.
+
+```sh
+python3 -m bench.measure 'Kill writers at three commit boundaries' 'from pydb_vm.io_layer import wal as w
+import os, tempfile
+page=bytes(4)+(1).to_bytes(8,"little")+bytes(4084)
+raw=w.frame(w.IMAGE,1,0,page)
+tx=raw+w.frame(w.COMMIT,2,1)
+f=tempfile.TemporaryFile(dir=".")
+fd=f.fileno()
+writer=w.WalWriter(fd)' 'writer.commit([(0,page)])' 'os.pwrite(fd,tx,0); os.fsync(fd)' -n 1 -g 8
+```
+
+```text
+Kill writers at three commit boundaries
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 8 groups × 1 × 1 ops per trial
+current: 632869.50 ns/op (range 586116.87–1403702.13)
+ideal: 623152.01 ns/op (range 569745.63–813139.88)
+practical estimate (observed Q1): 631927.25 ns/op
+Practical / ideal throughput: 98.6%
+Current / practical throughput: 99.9%
+```
