@@ -50,3 +50,33 @@ class PoolTests(unittest.TestCase):
             self.assertEqual(read_page(fd, 0)[-1], 42)
             pool.flush()
             self.assertEqual(read_page(fd, 1)[-1], 99)
+
+    @patch("pydb_vm.buffer.pool.write_page")
+    @patch("pydb_vm.buffer.pool.read_page", side_effect=lambda fd, key: empty_page(key))
+    def test_wal_and_page_write_failures_preserve_dirty_victim(self, read, write):
+        calls = []
+
+        def wal_barrier(key, image):
+            self.assertTrue(image.readonly)
+            calls.append(("wal", key, image[-1]))
+            if len(calls) == 1:
+                raise OSError("log sync failed")
+
+        def page_write(fd, key, image):
+            calls.append(("page", key, image[-1]))
+            if len(calls) == 3:
+                raise OSError("page write failed")
+
+        write.side_effect = page_write
+        pool = BufferPool(5, 1, before_write=wal_barrier)
+        with pool.pin(0, write=True) as page:
+            page[-1] = 42
+        for _ in range(2):
+            with self.assertRaises(OSError), pool.pin(1):
+                pass
+            self.assertEqual(set(pool.frames), {0})
+            self.assertTrue(pool.frames[0].dirty)
+        with pool.pin(1):
+            pass
+        self.assertEqual(calls, [("wal", 0, 42), ("wal", 0, 42), ("page", 0, 42),
+                                 ("wal", 0, 42), ("page", 0, 42)])

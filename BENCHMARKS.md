@@ -284,3 +284,30 @@ practical estimate (observed Q1): 1535.58 ns/op
 Practical / ideal throughput: 47.7%
 Current / practical throughput: 99.1%
 ```
+
+## 023 · Check log coverage before dirty writes
+
+Inject log and page write failures and verify that retry preserves the dirty victim. 28 tests passed.
+
+Repeated overwrite of a single 4 KiB frame. One raw pwrite skips pins, bookkeeping and retries. The callback checks an already durable LSN. This timing excludes log sync.
+
+```sh
+python3 -m bench.measure 'Check log coverage before dirty writes' 'import tempfile,os; from pydb_vm.buffer.pool import BufferPool; f=tempfile.TemporaryFile(dir="."); fd=f.fileno(); f.truncate(4096); pool=BufferPool(fd,1)
+with pool.pin(0): pass
+with pool.pin(0,write=True) as page: page[-1]=42
+frame=pool.frames[0]
+def barrier(key,image):
+    if int.from_bytes(image[4:12],"little")>7: raise RuntimeError
+pool.before_write=barrier' 'frame.dirty=True; pool.flush()' 'os.pwrite(fd,frame.data,0)' -n 1000 -g 1
+```
+
+```text
+Check log coverage before dirty writes
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 2444.38 ns/op (range 2259.47–2535.93)
+ideal: 761.46 ns/op (range 705.27–795.63)
+practical estimate (observed Q1): 2405.36 ns/op
+Practical / ideal throughput: 31.7%
+Current / practical throughput: 98.4%
+```

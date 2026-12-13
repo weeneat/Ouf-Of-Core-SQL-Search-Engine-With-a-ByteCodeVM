@@ -14,9 +14,11 @@ class Frame:
 
 
 class BufferPool:
-    def __init__(self, fd, capacity=8192):
+    def __init__(self, fd, capacity=8192, *, before_write=None):
+        """before_write(page_id, image) must make the page WAL durable or raise."""
         if not isinstance(capacity, int) or not 1 <= capacity <= 8192:
             raise ValueError("capacity must be between 1 and 8192 pages")
+        self.before_write = before_write
         self.fd = fd
         self.capacity = capacity
         self.frames = {}
@@ -39,6 +41,9 @@ class BufferPool:
         if frame.dirty:
             if frame.pins:
                 raise BufferError("cannot flush a pinned dirty page")
+            if self.before_write is not None:
+                with memoryview(frame.data).toreadonly() as image:
+                    self.before_write(page_id, image)
             write_page(self.fd, page_id, frame.data)
             frame.dirty = False
 
