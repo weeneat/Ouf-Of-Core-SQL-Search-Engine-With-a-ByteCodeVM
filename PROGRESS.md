@@ -85,6 +85,7 @@
 | 088 · Verify SQL index rollback and snapshot isolation | Inject a text write failure after heap and integer changes. Check atomic rollback and compare both indexes across two snapshots spanning a committed insert. 94 tests passed. | [Run 088](BENCHMARKS.md#088--verify-sql-index-rollback-and-snapshot-isolation) |
 | 089 · Score full scans independently of text indexes | Tokenize heap rows in one pass and spool term counts for hits. Compare scores, repeated words, missing terms and ties with the ranked cursor. 95 tests passed. | [Run 089](BENCHMARKS.md#089--score-full-scans-independently-of-text-indexes) |
 | 090 · Dispatch register bytecode over a row cursor | Open a cursor, advance to EOF and copy one column per row into a scalar result register. Reject unknown instructions. 96 tests passed. | [Run 090](BENCHMARKS.md#090--dispatch-register-bytecode-over-a-row-cursor) |
+| 091 · Apply predicates and limits to lazy cursors | Filter a range and inequality together, including a zero-row limit. 97 tests passed. | [Run 091](BENCHMARKS.md#091--apply-predicates-and-limits-to-lazy-cursors) |
 
 ## Current résumé bullets
 
@@ -111,6 +112,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Apply comparison bytecode and stop early at LIMIT.
+**Next commit.** Execute B+ tree seeks and BM25 score instructions.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.

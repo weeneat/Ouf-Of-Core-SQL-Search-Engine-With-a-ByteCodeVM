@@ -15,3 +15,11 @@ class MachineTests(unittest.TestCase):
         code = [("OPEN_CURSOR", 0, "t"), *self.loop, ("JUMP", 1)]
         self.assertEqual(list(run(code, self.tables)), [(3,), (1,), (2,)])
         self.assertRaises(ValueError, list, run([("TYPO",)], self.tables))
+
+    def test_filter_then_limit(self):
+        code = [("OPEN_CURSOR", 0, "t"), ("EVAL_PRED", 0, 0, "between", 1, 2),
+                ("EVAL_PRED", 0, 1, "!=", "blue", None), ("LIMIT", 0, 1),
+                *self.loop, ("JUMP", 4)]
+        self.assertEqual(list(run(code, self.tables)), [(1,)])
+        code[3] = ("LIMIT", 0, 0)
+        self.assertEqual(list(run(code, self.tables)), [])

@@ -2629,3 +2629,29 @@ practical estimate (observed Q1): 51565.66 ns/op
 Practical / ideal throughput: 2.6%
 Current / practical throughput: 98.8%
 ```
+
+## 091 · Apply predicates and limits to lazy cursors
+
+Filter a range and inequality together, including a zero-row limit. 97 tests passed.
+
+Return two matches from 32 in-memory rows. Direct slicing knows the two qualifying positions and skips comparison and VM overhead.
+
+```sh
+python3 -m bench.measure 'Apply predicates and limits to lazy cursors' 'from pydb_vm.vm.machine import run
+from types import SimpleNamespace
+rows=[(i, i/2, "red" if i%8==0 else "blue") for i in range(32)]
+table=SimpleNamespace(columns=(("ts","int"),("cost","float"),("body","text")),scan=lambda:enumerate(rows))
+tables={"logs":table}
+code=[("OPEN_CURSOR",0,"logs"),("EVAL_PRED",0,0,"between",12,24),("LIMIT",0,2),("NEXT",0,1),("COLUMN",2,1,0),("YIELD_ROW",2),("JUMP",3)]' 'list(run(code,tables))' '[(row[0],) for row in rows[12:14]]' -n 256 -g 1
+```
+
+```text
+Apply predicates and limits to lazy cursors
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 256 × 1 ops per trial
+current: 9791.24 ns/op (range 9444.17–10258.27)
+ideal: 198.56 ns/op (range 191.87–207.25)
+practical estimate (observed Q1): 9506.14 ns/op
+Practical / ideal throughput: 2.1%
+Current / practical throughput: 97.1%
+```
