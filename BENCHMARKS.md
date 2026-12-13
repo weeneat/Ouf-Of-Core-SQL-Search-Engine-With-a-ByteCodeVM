@@ -706,3 +706,26 @@ Acceptance command: python3 -m bench.wal_crash_check .
 10000 attempts, 103 kills, 9935 complete transactions verified
 Wall time including verification and cleanup: 19.63 s (single run).
 ```
+
+## 038 · Encode linked overflow chunks
+
+Check binary payload lengths, page identities and terminal links. 42 tests passed.
+
+One warm terminal chunk, 64 B. Proxy copies from known bounds.
+
+```sh
+python3 -m bench.measure 'Encode linked overflow chunks' 'from pydb_vm.io_layer.overflow import CHUNK, overflow_page, read_chunk
+raw = bytes(overflow_page(3, None, b"x"*64))
+pass' 'read_chunk(raw, 3)' '(None, raw[CHUNK.size:CHUNK.size+64])' -n 300 -g 1
+```
+
+```text
+Encode linked overflow chunks
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 812.66 ns/op (range 800.58–912.89)
+ideal: 119.07 ns/op (range 117.59–122.63)
+practical estimate (observed Q1): 810.59 ns/op
+Practical / ideal throughput: 14.7%
+Current / practical throughput: 99.7%
+```
