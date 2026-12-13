@@ -1,12 +1,15 @@
 """Disk-backed inverted index with exact UTF-8 term identity."""
 from collections import Counter
 from hashlib import blake2b
+from heapq import merge, nsmallest
+from itertools import groupby
+from operator import itemgetter
 from struct import Struct
 
 from pydb_vm.io_layer.page import PAGE_SIZE
 from pydb_vm.io_layer.table import Heap
 from .btree import BPlusTree
-from .bm25 import tokens
+from .bm25 import bm25, inverse_frequency, tokens
 
 META = Struct("<IQ4sIIIIQQQ")
 
@@ -96,3 +99,30 @@ class TextIndex:
         term_id = self._resolve(parts[0])
         if term_id is not None:
             yield from self._postings(term_id)
+
+    def _weighted(self, word, qtf):
+        term_id = self._resolve(word)
+        if term_id is None:
+            return
+        df = sum(1 for _ in self._postings(term_id))
+        weight = qtf * inverse_frequency(self.doc_count, df)
+        for doc_id, frequency in self._postings(term_id):
+            yield doc_id, frequency, weight
+
+    def _scores(self, query):
+        if not self.total_length:
+            return
+        average = self.total_length / self.doc_count
+        streams = [self._weighted(term, n) for term, n in Counter(tokens(query)).items()]
+        hits = merge(*streams, key=itemgetter(0))
+        for doc_id, group in groupby(hits, key=itemgetter(0)):
+            length = next(self.lengths.lookup(doc_id - (1 << 63)), None)
+            if length is None:
+                raise ValueError("posting references an unknown document")
+            yield doc_id, sum(bm25(tf, length, average, weight) for _, tf, weight in group)
+
+    def rank(self, query, limit):
+        """Return top (document ID, score) pairs, breaking ties by smallest ID."""
+        if limit < 0:
+            raise ValueError("negative result limit")
+        return nsmallest(limit, self._scores(query), key=lambda hit: (-hit[1], hit[0]))

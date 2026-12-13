@@ -69,3 +69,18 @@ class DiskTextTests(unittest.TestCase):
             self.assertEqual(list(index.postings("milk")), [])
             with self.assertRaises(ValueError):
                 list(index.postings("tea and coffee"))
+
+    def test_rank_matches_hand_scores_and_orders_ties(self):
+        with self.db.transaction() as tx:
+            index = TextIndex(tx, self.root)
+            for doc_id, text in [(9, "coffee milk"), (5, "tea coffee"), (3, "tea tea")]:
+                index.add(doc_id, text)
+        with self.db.snapshot() as view:
+            index = TextIndex(view, self.root)
+            hits = index.rank("tea tea coffee", 2)
+            self.assertEqual([doc for doc, _ in hits], [5, 3])
+            self.assertAlmostEqual(hits[0][1], 3 * math.log(1.6))
+            self.assertAlmostEqual(hits[1][1], 2.75 * math.log(1.6))
+            self.assertEqual([doc for doc, _ in index.rank("coffee", 1)], [5])
+            self.assertEqual(index.rank("missing", 10), [])
+            self.assertEqual(index.rank("tea", 0), [])

@@ -2111,3 +2111,50 @@ practical estimate (observed Q1): 58419.65 ns/op
 Practical / ideal throughput: 1.1%
 Current / practical throughput: 99.1%
 ```
+
+## 072 · Rank top K documents with BM25
+
+Merge postings by document ID, account for repeated query terms and break ties by smaller ID. Check the top two hits against hand-computed scores on three documents. 77 tests passed.
+
+Return the top two hits among three matches on a warm checkpointed snapshot. The proxy scores and sorts three known frequency vectors with precomputed IDF and lengths. It skips tokenization, page fetches, document-frequency scans and posting merges. The engine bounds the result heap by K and also keeps one stream per distinct query term.
+
+```sh
+python3 -m bench.measure 'Rank top K documents with BM25' 'import tempfile
+from pathlib import Path
+from pydb_vm.database import Database
+from pydb_vm.index.text import TextIndex, META
+folder = tempfile.TemporaryDirectory(dir=".")
+path = Path(folder.name)
+db = Database(path / "docs")
+docs = [(9, "coffee milk"), (5, "tea coffee"), (3, "tea tea")]
+with db.transaction() as tx:
+    idx = TextIndex.create(tx)
+    root = idx.metadata
+    for pair in docs:
+        idx.add(*pair)
+db.checkpoint()
+from pydb_vm.io_layer.snapshot import Snapshot
+data = db.path.open("rb")
+wal = db.log.open("rb")
+offsets = tempfile.TemporaryFile(dir=folder.name)
+snap = Snapshot(data.fileno(), wal.fileno(), offsets.fileno(), db.log.stat().st_size, db.pool)
+idx = TextIndex(snap, root)
+from pydb_vm.index.bm25 import bm25, inverse_frequency
+idf = inverse_frequency(3, 2)
+freqs = [(3, [2]), (5, [1, 1]), (9, [1])]
+def reference():
+    scores = [(d, sum(bm25(f, 2, 2, idf) for f in fs)) for d, fs in freqs]
+    return sorted(scores, key=lambda hit: (-hit[1], hit[0]))[:2]
+assert idx.rank("tea coffee", 2) == reference()' 'idx.rank("tea coffee", 2)' 'reference()' -n 64 -g 1
+```
+
+```text
+Rank top K documents with BM25
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 64 × 1 ops per trial
+current: 170673.58 ns/op (range 153975.11–230859.48)
+ideal: 3005.83 ns/op (range 2710.81–3264.08)
+practical estimate (observed Q1): 163122.84 ns/op
+Practical / ideal throughput: 1.8%
+Current / practical throughput: 95.6%
+```

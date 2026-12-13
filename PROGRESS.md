@@ -66,10 +66,11 @@
 | 069 · Resolve exact terms through a persistent dictionary | Search a hash bucket by key and compare the original UTF-8 bytes. Force a collision between a short word and a 6,000-byte term stored on overflow pages. 74 tests passed. | [Run 069](BENCHMARKS.md#069--resolve-exact-terms-through-a-persistent-dictionary) |
 | 070 · Index document lengths and term frequencies | Pack a 32-bit term ID, a 64-bit document ID and a 32-bit count into a tree pair. Verify empty input, duplicate ID rejection and the largest unsigned ID. 75 tests passed. | [Run 070](BENCHMARKS.md#070--index-document-lengths-and-term-frequencies) |
 | 071 · Stream postings in document ID order | Decode postings for document IDs below and above the signed 64-bit maximum. Check repeated words, missing terms and rejection of multiword inputs. 76 tests passed. | [Run 071](BENCHMARKS.md#071--stream-postings-in-document-id-order) |
+| 072 · Rank top K documents with BM25 | Merge postings by document ID, account for repeated query terms and break ties by smaller ID. Check the top two hits against hand-computed scores on three documents. 77 tests passed. | [Run 072](BENCHMARKS.md#072--rank-top-k-documents-with-bm25) |
 
 ## Current résumé bullets
 
-- Implemented a disk-backed term dictionary and frequency index with 64-bit document IDs. Tested hash collisions, oversized terms and empty documents.
+- Built disk-backed BM25 search with collision-checked terms, ordered postings and a bounded top-K heap. Verified repeated terms, ties and scores against hand-calculated examples (run 072).
 - Built a disk B+ tree with linked leaves, splits, merges and page recycling. Matched 900 point and 900 range queries to a reference set during randomized updates at three fanouts (run 066).
 - Implemented heap compaction and overflow-page recycling. Verified snapshot isolation across deletion and reuse of the same page IDs.
 - Stored variable-length records in a versioned heap with a free-space directory and linked overflow pages. Verified exact binary round trips across reopen.
@@ -90,6 +91,6 @@ At `79ab5a269` (recorded as `751f829` in the original report), nine warm trials 
 
 At `3ef25f6`, two sessions pinned to logical CPU 0 compared exact-fit inserts on preallocated pages. Median times were 238 and 200 ns for the native loop with known offsets, 1,181 and 1,128 ns for the checked Python prototype, and 1,946 and 1,966 ns for the checked-in implementation. Each median summarizes nine trials of 16,384 calls on the i7-10750H. The prototype passed all 11 tests. The local report `explanations/009-linux-insert-targets.md` includes the script, trial ranges, assumptions and throughput ratios. Run its script twice from the repository root with `PYTHONPATH=. python3 /tmp/page_insert_targets.py`.
 
-**Next commit.** Merge posting streams and rank the best K documents.
+**Next commit.** Commit a document stream in bounded batches.
 
 **Continuation checkpoint.** The signed commit introducing benchmark 010 begins the 50-code-line workflow. Run `PYTHONPATH=. python3 bench/header_perf.py` for the checked-header comparison. The current reader reached 104.3% of the practical comparison's throughput. Reproduce subsequent measurements from [the per-commit ledger](BENCHMARKS.md). Finish the six stages and acceptance checks in DESIGN.md before declaring the project complete.
