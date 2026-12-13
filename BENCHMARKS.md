@@ -953,3 +953,30 @@ practical estimate (observed Q1): 1676039.75 ns/op
 Practical / ideal throughput: 40.2%
 Current / practical throughput: 98.9%
 ```
+
+## 045 · Tag heap rows without widening slots
+
+Encode the storage kind in spare length bits. Test tagged and ordinary payloads on one page. 49 tests passed.
+
+One tagged 80-byte body. Proxy copies prelocated envelope without slot validation.
+
+```sh
+python3 -m bench.measure 'Tag heap rows without widening slots' 'from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.heap_row import VERSION, INLINE, entry, put
+page = empty_page(0)
+payload = b"x"*64
+put(page, INLINE, VERSION.pack(3, 0) + payload)
+pass' 'entry(page,0)' '(INLINE,bytes(memoryview(page)[-80:]))' -n 300 -g 1
+```
+
+```text
+Tag heap rows without widening slots
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 300 × 1 ops per trial
+current: 2424.61 ns/op (range 1615.82–3147.96)
+ideal: 388.63 ns/op (range 370.50–682.11)
+practical estimate (observed Q1): 1633.30 ns/op
+Practical / ideal throughput: 23.8%
+Current / practical throughput: 67.4%
+```
