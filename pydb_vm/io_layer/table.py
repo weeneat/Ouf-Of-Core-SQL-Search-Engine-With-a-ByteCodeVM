@@ -1,8 +1,8 @@
 """A table heap with a persistent directory of data pages and free byte counts."""
 from struct import Struct
 
-from .heap_row import INLINE, POINTER, REFERENCE, VERSION, put, row_at
-from .overflow import CAPACITY, END, overflow_page
+from .heap_row import DEAD, INLINE, POINTER, REFERENCE, VERSION, entry, put, row_at, tombstone
+from .overflow import CAPACITY, END, chain_pages, overflow_page
 from .page import PAGE_HEADER, PAGE_SIZE, SLOT, read_page_header
 
 DIRECTORY = Struct("<IQ4sQQH")  # identity, LSN, kind, next directory, free list, entries
@@ -130,3 +130,39 @@ class Heap:
                     payload = row_at(self.view, frame, slot)
                     if payload is not None:
                         yield (number, slot), payload
+
+    def get(self, rid):
+        """Fetch a record using a location previously returned by this heap."""
+        number, slot = rid
+        row = row_at(self.view, self.view.read(number), slot)
+        if row is None:
+            raise KeyError(rid)
+        return row
+
+    def delete(self, rid):
+        number, slot = rid
+        with self.view.mutation():
+            for directory, page, count in self.directories():
+                for i in range(count):
+                    pos = DIRECTORY.size + i * SPACE.size
+                    if SPACE.unpack_from(page, pos)[0] == number:
+                        self._delete_entry(directory, pos, number, slot)
+                        return
+            raise KeyError(rid)
+
+    def _delete_entry(self, directory, pos, number, slot):
+        frame = self.view.read(number)
+        kind, data = entry(frame, slot)
+        compact = tombstone(frame, slot, self.view.txid)
+        if kind == POINTER:
+            if len(data) != VERSION.size + REFERENCE.size:
+                raise ValueError("invalid overflow reference")
+            first, total = REFERENCE.unpack_from(data, VERSION.size)
+            for chunk, _ in chain_pages(first, total, self.view.read, self.view.page_count):
+                self._release_chunk(chunk)
+        header = read_page_header(compact)
+        free = header.record_start - PAGE_HEADER.size - SLOT.size * header.slot_count
+        page = self.view.read(directory)
+        SPACE.pack_into(page, pos, number, free)
+        self.view.write(number, compact)
+        self.view.write(directory, page)

@@ -1304,3 +1304,58 @@ practical estimate (observed Q1): 8774.70 ns/op
 Practical / ideal throughput: 2.4%
 Current / practical throughput: 98.9%
 ```
+
+## 054 · Reclaim inline and overflow space on deletion
+
+Refresh directory free space and verify that surviving inline rows keep their IDs. 58 tests passed.
+
+Stage deletion of one row. Proxy writes known post-delete frame and free-space directory, skipping checks and indexes.
+
+```sh
+python3 -m bench.measure 'Reclaim inline and overflow space on deletion' 'import os
+from tempfile import TemporaryDirectory, TemporaryFile
+from pathlib import Path
+tmp = TemporaryDirectory(dir=".")
+path = Path(tmp.name, "database")
+def scratch():
+    return TemporaryFile(dir=tmp.name)
+
+from pydb_vm.io_layer.page import empty_page
+
+from pydb_vm.io_layer.wal import WalWriter
+from pydb_vm.io_layer.snapshot import Snapshot
+db, wal, ix = scratch(), scratch(), scratch()
+w = WalWriter(wal.fileno())
+w.commit([(0, empty_page(0))])
+base = Snapshot(db.fileno(), wal.fileno(), ix.fileno(), w.end)
+
+from pydb_vm.io_layer.snapshot import Transaction
+stage, index = scratch(), scratch()
+tx = Transaction(base, stage.fileno(), index.fileno())
+
+from pydb_vm.io_layer.table import Heap, DIRECTORY, SPACE
+heap = Heap.create(tx)
+
+from pydb_vm.io_layer.heap_row import tombstone
+rid=heap.append(b"a"*64)
+w.commit(tx.images())
+fresh_ix=scratch()
+new_base=Snapshot(db.fileno(),wal.fileno(),fresh_ix.fileno(),w.end)
+compact=tombstone(new_base.read(rid[0]),rid[1],new_base.lsn+1)
+from pydb_vm.io_layer.page import read_page_header
+mapped=new_base.read(heap.root)
+header=read_page_header(compact)
+SPACE.pack_into(mapped,DIRECTORY.size,rid[0],header.record_start-16-header.slot_count*4)
+os.ftruncate(stage.fileno(),0); os.ftruncate(index.fileno(),0); h=Heap(Transaction(new_base,stage.fileno(),index.fileno()),heap.root)' 'h.delete(rid)' 'os.pwrite(stage.fileno(), compact,0); os.pwrite(stage.fileno(), mapped,4096)' -n 1 -g 15
+```
+
+```text
+Reclaim inline and overflow space on deletion
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 15 groups × 1 × 1 ops per trial
+current: 87927.80 ns/op (range 72988.80–110268.60)
+ideal: 10869.14 ns/op (range 8727.94–12515.53)
+practical estimate (observed Q1): 77293.00 ns/op
+Practical / ideal throughput: 14.1%
+Current / practical throughput: 87.9%
+```

@@ -67,3 +67,15 @@ class DirectoryTests(unittest.TestCase):
                 heap._release_chunk(number)
                 self.assertEqual(heap._reserve_chunk(), number)
                 self.assertEqual(tx.page_count, 2)
+
+    def test_inline_delete_reuses_space_and_keeps_other_rid(self):
+        with TemporaryDirectory() as directory:
+            db = Database(Path(directory, "db"))
+            with db.transaction() as tx:
+                heap = Heap.create(tx)
+                a, b = heap.append(b"a" * 1900), heap.append(b"keep")
+                heap.delete(a)
+                c = heap.append(b"c" * 1900)
+                self.assertEqual((a[0], c[0], heap.get(b)), (b[0], b[0], b"keep"))
+                with self.assertRaises(KeyError):
+                    heap.get(a)
