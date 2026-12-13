@@ -46,3 +46,16 @@ class EngineTests(unittest.TestCase):
         self.assertGreater(ranked[0][1], ranked[1][1])
         self.assertRaises(ValueError, self.sql, "select ts " + base)
         self.assertRaises(ValueError, self.sql, "select * from logs join owners on ts=name")
+
+    def test_sql_cli(self):
+        import subprocess
+        import sys
+
+        cmd = [sys.executable, "-m", "pydb_vm"]
+        subprocess.run(cmd + ["checkpoint", self.db.path], check=True)
+        sql = cmd + ["sql", self.db.path]
+        data = "select ts from logs where cost=1\nselect body from logs where ts=3\n"
+        self.assertEqual(subprocess.check_output(sql, text=True, input=data), '[2]\n["done"]\n')
+        result = subprocess.run(sql + ["select bad from logs"], capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(b"unknown or ambiguous column", result.stderr)

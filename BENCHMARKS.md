@@ -3082,3 +3082,42 @@ practical estimate (observed Q1): 698596.50 ns/op
 Practical / ideal throughput: 62.7%
 Current / practical throughput: 99.0%
 ```
+
+## 107 · Expose SQL and checkpoint operations on the CLI
+
+Read SQL from an argument or one statement per line and emit JSON arrays. Test a separate checkpoint process, two queries and a failing projection. 113 tests passed.
+
+Launch a fresh CLI on a checkpointed database, execute one indexed query and capture four lines. The proxy starts cat to copy prebuilt bytes and skips interpreter startup, SQL, VM, database access and JSON encoding.
+
+```sh
+python3 -m bench.measure 'Expose SQL and checkpoint operations on the CLI' 'import tempfile; from pydb_vm.database import Database; d=tempfile.TemporaryDirectory(dir="."); db=Database(d.name+"/db",pool_capacity=8); cols=(("ts","int"),("cost","float"),("body","text")); from pydb_vm.sql.storage import Table
+with db.transaction() as tx:
+    table=Table.create(tx,"logs",cols)
+    for i in range(32):
+        table.insert((i,0.5,"alert" if i%8==0 else "ok"))
+context=db.snapshot()
+view=context.__enter__()
+table=Table.open(view,"logs")
+from pydb_vm.vm.machine import run
+tables={"logs":table}
+from pydb_vm.sql.engine import execute
+context.__exit__(None,None,None)
+db.checkpoint()
+sql="select ts from logs where ts between 4 and 7"
+import subprocess,sys
+args=[sys.executable,"-m","pydb_vm","sql",db.path,sql]
+out=db.path.parent/"expected"
+out.write_text("[4]\n[5]\n[6]\n[7]\n")
+assert subprocess.check_output(args)==out.read_bytes()' 'subprocess.check_output(args)' 'subprocess.check_output(["cat",out])' -n 1 -g 2
+```
+
+```text
+Expose SQL and checkpoint operations on the CLI
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 2 groups × 1 × 1 ops per trial
+current: 78478093.00 ns/op (range 73332350.00–88070134.49)
+ideal: 2797168.49 ns/op (range 2750056.00–3249810.50)
+practical estimate (observed Q1): 74157697.50 ns/op
+Practical / ideal throughput: 3.8%
+Current / practical throughput: 94.5%
+```
