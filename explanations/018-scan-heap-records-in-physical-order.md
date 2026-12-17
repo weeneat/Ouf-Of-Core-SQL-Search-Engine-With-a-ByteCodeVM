@@ -1,0 +1,4676 @@
+  0           RESUME                   0
+
+  1           LOAD_CONST               0 ('An append-only heap of variable-length records in slotted pages.')
+              STORE_NAME               0 (__doc__)
+
+  2           LOAD_SMALL_INT           1
+              LOAD_CONST               1 (('PAGE_HEADER', 'PAGE_SIZE', 'SLOT_SIZE', 'empty_page', 'insert_record', 'read_page_header'))
+              IMPORT_NAME              1 (page)
+              IMPORT_FROM              2 (PAGE_HEADER)
+              STORE_NAME               2 (PAGE_HEADER)
+              IMPORT_FROM              3 (PAGE_SIZE)
+              STORE_NAME               3 (PAGE_SIZE)
+              IMPORT_FROM              4 (SLOT_SIZE)
+              STORE_NAME               4 (SLOT_SIZE)
+              IMPORT_FROM              5 (empty_page)
+              STORE_NAME               5 (empty_page)
+              IMPORT_FROM              6 (insert_record)
+              STORE_NAME               6 (insert_record)
+              IMPORT_FROM              7 (read_page_header)
+              STORE_NAME               7 (read_page_header)
+              POP_TOP
+
+  3           LOAD_SMALL_INT           1
+              LOAD_CONST               2 (('read_record',))
+              IMPORT_NAME              1 (page)
+              IMPORT_FROM              8 (read_record)
+              STORE_NAME               8 (read_record)
+              POP_TOP
+
+  4           LOAD_SMALL_INT           1
+              LOAD_CONST               3 (('allocate_page', 'page_count', 'read_page', 'write_page'))
+              IMPORT_NAME              9 (pager)
+              IMPORT_FROM             10 (allocate_page)
+              STORE_NAME              10 (allocate_page)
+              IMPORT_FROM             11 (page_count)
+              STORE_NAME              11 (page_count)
+              IMPORT_FROM             12 (read_page)
+              STORE_NAME              12 (read_page)
+              IMPORT_FROM             13 (write_page)
+              STORE_NAME              13 (write_page)
+              POP_TOP
+
+  7           LOAD_CONST               4 (<code object _load at 0x7f9773f75f70, file "pydb_vm/io_layer/heap.py", line 7>)
+              MAKE_FUNCTION
+              STORE_NAME              14 (_load)
+
+ 15           LOAD_CONST               5 (<code object __annotate__ at 0x7f9773f36890, file "pydb_vm/io_layer/heap.py", line 15>)
+              MAKE_FUNCTION
+              LOAD_CONST               6 (<code object append_record at 0x38cbb130, file "pydb_vm/io_layer/heap.py", line 15>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE  16 (annotate)
+              STORE_NAME              15 (append_record)
+
+ 34           LOAD_CONST               7 (<code object __annotate__ at 0x7f9774082730, file "pydb_vm/io_layer/heap.py", line 34>)
+              MAKE_FUNCTION
+              LOAD_CONST               8 (<code object scan_records at 0x7f9774abea30, file "pydb_vm/io_layer/heap.py", line 34>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE  16 (annotate)
+              STORE_NAME              16 (scan_records)
+              LOAD_CONST               9 (None)
+              RETURN_VALUE
+
+Disassembly of <code object _load at 0x7f9773f75f70, file "pydb_vm/io_layer/heap.py", line 7>:
+  7           RESUME                   0
+
+  8           LOAD_GLOBAL              1 (read_page + NULL)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 1 (fd, page_id)
+              CALL                     2
+              STORE_FAST               2 (page)
+
+  9           LOAD_GLOBAL              3 (read_page_header + NULL)
+              LOAD_FAST_BORROW         2 (page)
+              CALL                     1
+              STORE_FAST               3 (header)
+
+ 10           LOAD_FAST_BORROW         3 (header)
+              LOAD_ATTR                4 (page_id)
+              LOAD_FAST_BORROW         1 (page_id)
+              COMPARE_OP             119 (bool(!=))
+              POP_JUMP_IF_FALSE       12 (to L1)
+              NOT_TAKEN
+
+ 11           LOAD_GLOBAL              7 (ValueError + NULL)
+              LOAD_CONST               0 ('heap page ID differs from its file position')
+              CALL                     1
+              RAISE_VARARGS            1
+
+ 12   L1:     LOAD_FAST_BORROW_LOAD_FAST_BORROW 35 (page, header)
+              BUILD_TUPLE              2
+              RETURN_VALUE
+
+Disassembly of <code object __annotate__ at 0x7f9773f36890, file "pydb_vm/io_layer/heap.py", line 15>:
+ 15           RESUME                   0
+              LOAD_FAST_BORROW         0 (format)
+              LOAD_SMALL_INT           2
+              COMPARE_OP             132 (>)
+              POP_JUMP_IF_FALSE        3 (to L1)
+              NOT_TAKEN
+              LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+              RAISE_VARARGS            1
+      L1:     LOAD_CONST               1 ('fd')
+              LOAD_GLOBAL              0 (int)
+              LOAD_CONST               2 ('payload')
+              LOAD_GLOBAL              2 (bytes)
+              LOAD_CONST               3 ('return')
+              LOAD_GLOBAL              4 (tuple)
+              LOAD_GLOBAL              0 (int)
+              LOAD_GLOBAL              0 (int)
+              BUILD_TUPLE              2
+              BINARY_OP               26 ([])
+              BUILD_MAP                3
+              RETURN_VALUE
+
+Disassembly of <code object append_record at 0x38cbb130, file "pydb_vm/io_layer/heap.py", line 15>:
+ 15           RESUME                   0
+
+ 17           LOAD_GLOBAL              1 (len + NULL)
+              LOAD_FAST_BORROW         1 (payload)
+              CALL                     1
+              LOAD_GLOBAL              2 (SLOT_SIZE)
+              BINARY_OP                0 (+)
+              STORE_FAST               2 (required)
+
+ 18           LOAD_FAST_BORROW         2 (required)
+              LOAD_GLOBAL              4 (PAGE_SIZE)
+              LOAD_GLOBAL              6 (PAGE_HEADER)
+              LOAD_ATTR                8 (size)
+              BINARY_OP               10 (-)
+              COMPARE_OP             148 (bool(>))
+              POP_JUMP_IF_FALSE       12 (to L1)
+              NOT_TAKEN
+
+ 19           LOAD_GLOBAL             11 (ValueError + NULL)
+              LOAD_CONST               1 ('payload exceeds the single-page record limit')
+              CALL                     1
+              RAISE_VARARGS            1
+
+ 20   L1:     LOAD_GLOBAL             13 (page_count + NULL)
+              LOAD_FAST_BORROW         0 (fd)
+              CALL                     1
+              STORE_FAST               3 (count)
+
+ 21           LOAD_FAST_BORROW         3 (count)
+              TO_BOOL
+              POP_JUMP_IF_FALSE      127 (to L2)
+              NOT_TAKEN
+
+ 22           LOAD_GLOBAL             15 (_load + NULL)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 3 (fd, count)
+              LOAD_SMALL_INT           1
+              BINARY_OP               10 (-)
+              CALL                     2
+              UNPACK_SEQUENCE          2
+              STORE_FAST_STORE_FAST   69 (page, header)
+
+ 23           LOAD_FAST_BORROW_LOAD_FAST_BORROW 37 (required, header)
+              LOAD_ATTR               16 (record_start)
+              LOAD_GLOBAL              6 (PAGE_HEADER)
+              LOAD_ATTR                8 (size)
+              BINARY_OP               10 (-)
+              LOAD_FAST_BORROW         5 (header)
+              LOAD_ATTR               18 (slot_count)
+              LOAD_GLOBAL              2 (SLOT_SIZE)
+              BINARY_OP                5 (*)
+              BINARY_OP               10 (-)
+              COMPARE_OP              58 (bool(<=))
+              POP_JUMP_IF_FALSE       42 (to L2)
+              NOT_TAKEN
+
+ 24           LOAD_GLOBAL             21 (insert_record + NULL)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 65 (page, payload)
+              CALL                     2
+              STORE_FAST               6 (slot)
+
+ 25           LOAD_GLOBAL             23 (write_page + NULL)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 3 (fd, count)
+              LOAD_SMALL_INT           1
+              BINARY_OP               10 (-)
+              LOAD_FAST_BORROW         4 (page)
+              CALL                     3
+              POP_TOP
+
+ 26           LOAD_FAST_BORROW         3 (count)
+              LOAD_SMALL_INT           1
+              BINARY_OP               10 (-)
+              LOAD_FAST_BORROW         6 (slot)
+              BUILD_TUPLE              2
+              RETURN_VALUE
+
+ 27   L2:     LOAD_GLOBAL             25 (allocate_page + NULL)
+              LOAD_FAST_BORROW         0 (fd)
+              CALL                     1
+              STORE_FAST               7 (page_id)
+
+ 28           LOAD_GLOBAL             27 (empty_page + NULL)
+              LOAD_FAST_BORROW         7 (page_id)
+              CALL                     1
+              STORE_FAST               4 (page)
+
+ 29           LOAD_GLOBAL             21 (insert_record + NULL)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 65 (page, payload)
+              CALL                     2
+              STORE_FAST               6 (slot)
+
+ 30           LOAD_GLOBAL             23 (write_page + NULL)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 7 (fd, page_id)
+              LOAD_FAST_BORROW         4 (page)
+              CALL                     3
+              POP_TOP
+
+ 31           LOAD_FAST_BORROW_LOAD_FAST_BORROW 118 (page_id, slot)
+              BUILD_TUPLE              2
+              RETURN_VALUE
+
+Disassembly of <code object __annotate__ at 0x7f9774082730, file "pydb_vm/io_layer/heap.py", line 34>:
+ 34           RESUME                   0
+              LOAD_FAST_BORROW         0 (format)
+              LOAD_SMALL_INT           2
+              COMPARE_OP             132 (>)
+              POP_JUMP_IF_FALSE        3 (to L1)
+              NOT_TAKEN
+              LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+              RAISE_VARARGS            1
+      L1:     LOAD_CONST               1 ('fd')
+              LOAD_GLOBAL              0 (int)
+              BUILD_MAP                1
+              RETURN_VALUE
+
+Disassembly of <code object scan_records at 0x7f9774abea30, file "pydb_vm/io_layer/heap.py", line 34>:
+  34           RETURN_GENERATOR
+               POP_TOP
+       L1:     RESUME                   0
+
+  36           LOAD_GLOBAL              1 (range + NULL)
+               LOAD_GLOBAL              3 (page_count + NULL)
+               LOAD_FAST_BORROW         0 (fd)
+               CALL                     1
+               CALL                     1
+               GET_ITER
+       L2:     FOR_ITER                57 (to L5)
+               STORE_FAST               1 (page_id)
+
+  37           LOAD_GLOBAL              5 (_load + NULL)
+               LOAD_FAST_BORROW_LOAD_FAST_BORROW 1 (fd, page_id)
+               CALL                     2
+               UNPACK_SEQUENCE          2
+               STORE_FAST_STORE_FAST   35 (page, header)
+
+  38           LOAD_GLOBAL              1 (range + NULL)
+               LOAD_FAST_BORROW         3 (header)
+               LOAD_ATTR                6 (slot_count)
+               CALL                     1
+               GET_ITER
+       L3:     FOR_ITER                16 (to L4)
+               STORE_FAST               4 (slot)
+
+  39           LOAD_GLOBAL              9 (read_record + NULL)
+               LOAD_FAST_BORROW_LOAD_FAST_BORROW 36 (page, slot)
+               CALL                     2
+               YIELD_VALUE              0
+               RESUME                   5
+               POP_TOP
+               JUMP_BACKWARD           18 (to L3)
+
+  38   L4:     END_FOR
+               POP_ITER
+               JUMP_BACKWARD           59 (to L2)
+
+  36   L5:     END_FOR
+               POP_ITER
+               LOAD_CONST               1 (None)
+               RETURN_VALUE
+
+  --   L6:     CALL_INTRINSIC_1         3 (INTRINSIC_STOPITERATION_ERROR)
+               RERAISE                  1
+ExceptionTable:
+  L1 to L6 -> L6 [0] lasti
+  0           RESUME                   0
+
+  1           LOAD_CONST               0 ('Binary layout for a 4 KiB slotted data page.')
+              STORE_NAME               0 (__doc__)
+
+  3           LOAD_SMALL_INT           0
+              LOAD_CONST               1 (('Struct',))
+              IMPORT_NAME              1 (struct)
+              IMPORT_FROM              2 (Struct)
+              STORE_NAME               2 (Struct)
+              POP_TOP
+
+  4           LOAD_SMALL_INT           0
+              LOAD_CONST               2 (('NamedTuple',))
+              IMPORT_NAME              3 (typing)
+              IMPORT_FROM              4 (NamedTuple)
+              STORE_NAME               4 (NamedTuple)
+              POP_TOP
+
+  6           LOAD_CONST               3 (4096)
+              STORE_NAME               5 (PAGE_SIZE)
+
+  8           LOAD_NAME                2 (Struct)
+              PUSH_NULL
+              LOAD_CONST               4 ('<IQHH')
+              CALL                     1
+              STORE_NAME               6 (PAGE_HEADER)
+
+ 10           LOAD_NAME                2 (Struct)
+              PUSH_NULL
+              LOAD_CONST               5 ('<HH')
+              CALL                     1
+              STORE_NAME               7 (SLOT)
+
+ 11           LOAD_NAME                7 (SLOT)
+              LOAD_ATTR               16 (size)
+              STORE_NAME               9 (SLOT_SIZE)
+
+ 14           LOAD_BUILD_CLASS
+              PUSH_NULL
+              LOAD_CONST               6 (<code object PageHeader at 0x7a0155686830, file "pydb_vm/io_layer/page.py", line 14>)
+              MAKE_FUNCTION
+              LOAD_CONST               7 ('PageHeader')
+              LOAD_NAME                4 (NamedTuple)
+              CALL                     3
+              STORE_NAME              10 (PageHeader)
+
+ 21           LOAD_CONST               8 (<code object __annotate__ at 0x7a0155686730, file "pydb_vm/io_layer/page.py", line 21>)
+              MAKE_FUNCTION
+              LOAD_CONST               9 (<code object empty_page at 0x7a0155607840, file "pydb_vm/io_layer/page.py", line 21>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE  16 (annotate)
+              STORE_NAME              11 (empty_page)
+
+ 30           LOAD_CONST              10 (<code object __annotate__ at 0x7a01555f9fb0, file "pydb_vm/io_layer/page.py", line 30>)
+              MAKE_FUNCTION
+              LOAD_CONST              11 (<code object read_page_header at 0x33a83790, file "pydb_vm/io_layer/page.py", line 30>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE  16 (annotate)
+              STORE_NAME              12 (read_page_header)
+
+ 44           LOAD_CONST              12 (<code object __annotate__ at 0x7a0155610470, file "pydb_vm/io_layer/page.py", line 44>)
+              MAKE_FUNCTION
+              LOAD_CONST              13 (<code object insert_record at 0x33ab3440, file "pydb_vm/io_layer/page.py", line 44>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE  16 (annotate)
+              STORE_NAME              13 (insert_record)
+
+ 65           LOAD_CONST              14 (<code object __annotate__ at 0x7a015556a890, file "pydb_vm/io_layer/page.py", line 65>)
+              MAKE_FUNCTION
+              LOAD_CONST              15 (<code object read_record at 0x33acaa60, file "pydb_vm/io_layer/page.py", line 65>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE  16 (annotate)
+              STORE_NAME              14 (read_record)
+              LOAD_CONST              16 (None)
+              RETURN_VALUE
+
+Disassembly of <code object PageHeader at 0x7a0155686830, file "pydb_vm/io_layer/page.py", line 14>:
+  --           MAKE_CELL                0 (__classdict__)
+
+  14           RESUME                   0
+               LOAD_NAME                0 (__name__)
+               STORE_NAME               1 (__module__)
+               LOAD_CONST               0 ('PageHeader')
+               STORE_NAME               2 (__qualname__)
+               LOAD_SMALL_INT          14
+               STORE_NAME               3 (__firstlineno__)
+               LOAD_LOCALS
+               STORE_DEREF              0 (__classdict__)
+               LOAD_FAST_BORROW         0 (__classdict__)
+               BUILD_TUPLE              1
+               LOAD_CONST               1 (<code object __annotate__ at 0x7a01555fa0d0, file "pydb_vm/io_layer/page.py", line 14>)
+               MAKE_FUNCTION
+               SET_FUNCTION_ATTRIBUTE   8 (closure)
+               STORE_NAME               4 (__annotate_func__)
+               LOAD_CONST               2 (())
+               STORE_NAME               5 (__static_attributes__)
+               LOAD_FAST_BORROW         0 (__classdict__)
+               STORE_NAME               6 (__classdictcell__)
+               LOAD_CONST               3 (None)
+               RETURN_VALUE
+
+Disassembly of <code object __annotate__ at 0x7a01555fa0d0, file "pydb_vm/io_layer/page.py", line 14>:
+  --           COPY_FREE_VARS           1
+
+  14           RESUME                   0
+               LOAD_FAST_BORROW         0 (format)
+               LOAD_SMALL_INT           2
+               COMPARE_OP             132 (>)
+               POP_JUMP_IF_FALSE        3 (to L1)
+               NOT_TAKEN
+               LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+               RAISE_VARARGS            1
+       L1:     BUILD_MAP                0
+
+  15           LOAD_DEREF               1 (__classdict__)
+               LOAD_FROM_DICT_OR_GLOBALS 0 (int)
+               COPY                     2
+               LOAD_CONST               1 ('page_id')
+
+  14           STORE_SUBSCR
+
+  16           LOAD_DEREF               1 (__classdict__)
+               LOAD_FROM_DICT_OR_GLOBALS 0 (int)
+               COPY                     2
+               LOAD_CONST               2 ('lsn')
+
+  14           STORE_SUBSCR
+
+  17           LOAD_DEREF               1 (__classdict__)
+               LOAD_FROM_DICT_OR_GLOBALS 0 (int)
+               COPY                     2
+               LOAD_CONST               3 ('record_start')
+
+  14           STORE_SUBSCR
+
+  18           LOAD_DEREF               1 (__classdict__)
+               LOAD_FROM_DICT_OR_GLOBALS 0 (int)
+               COPY                     2
+               LOAD_CONST               4 ('slot_count')
+
+  14           STORE_SUBSCR
+               RETURN_VALUE
+
+Disassembly of <code object __annotate__ at 0x7a0155686730, file "pydb_vm/io_layer/page.py", line 21>:
+ 21           RESUME                   0
+              LOAD_FAST_BORROW         0 (format)
+              LOAD_SMALL_INT           2
+              COMPARE_OP             132 (>)
+              POP_JUMP_IF_FALSE        3 (to L1)
+              NOT_TAKEN
+              LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+              RAISE_VARARGS            1
+      L1:     LOAD_CONST               1 ('page_id')
+              LOAD_GLOBAL              0 (int)
+              LOAD_CONST               2 ('return')
+              LOAD_GLOBAL              2 (bytearray)
+              BUILD_MAP                2
+              RETURN_VALUE
+
+Disassembly of <code object empty_page at 0x7a0155607840, file "pydb_vm/io_layer/page.py", line 21>:
+ 21           RESUME                   0
+
+ 23           LOAD_SMALL_INT           0
+              LOAD_FAST                0 (page_id)
+              SWAP                     2
+              COPY                     2
+              COMPARE_OP              58 (bool(<=))
+              POP_JUMP_IF_FALSE        8 (to L1)
+              NOT_TAKEN
+              LOAD_CONST               2 (4294967296)
+              COMPARE_OP              18 (bool(<))
+              POP_JUMP_IF_TRUE        14 (to L3)
+              NOT_TAKEN
+              JUMP_FORWARD             1 (to L2)
+      L1:     POP_TOP
+
+ 24   L2:     LOAD_GLOBAL              1 (ValueError + NULL)
+              LOAD_CONST               1 ('page ID must fit in an unsigned 32-bit field')
+              CALL                     1
+              RAISE_VARARGS            1
+
+ 25   L3:     LOAD_GLOBAL              3 (bytearray + NULL)
+              LOAD_GLOBAL              4 (PAGE_SIZE)
+              CALL                     1
+              STORE_FAST               1 (page)
+
+ 26           LOAD_GLOBAL              6 (PAGE_HEADER)
+              LOAD_ATTR                9 (pack_into + NULL|self)
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_SMALL_INT           0
+              LOAD_FAST_BORROW         0 (page_id)
+              LOAD_SMALL_INT           0
+              LOAD_GLOBAL              4 (PAGE_SIZE)
+              LOAD_SMALL_INT           0
+              CALL                     6
+              POP_TOP
+
+ 27           LOAD_FAST_BORROW         1 (page)
+              RETURN_VALUE
+
+Disassembly of <code object __annotate__ at 0x7a01555f9fb0, file "pydb_vm/io_layer/page.py", line 30>:
+ 30           RESUME                   0
+              LOAD_FAST_BORROW         0 (format)
+              LOAD_SMALL_INT           2
+              COMPARE_OP             132 (>)
+              POP_JUMP_IF_FALSE        3 (to L1)
+              NOT_TAKEN
+              LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+              RAISE_VARARGS            1
+      L1:     LOAD_CONST               1 ('page')
+              LOAD_GLOBAL              0 (bytes)
+              LOAD_GLOBAL              2 (bytearray)
+              BINARY_OP                7 (|)
+              LOAD_CONST               2 ('return')
+              LOAD_GLOBAL              4 (PageHeader)
+              BUILD_MAP                2
+              RETURN_VALUE
+
+Disassembly of <code object read_page_header at 0x33a83790, file "pydb_vm/io_layer/page.py", line 30>:
+ 30           RESUME                   0
+
+ 32           LOAD_GLOBAL              1 (len + NULL)
+              LOAD_FAST_BORROW         0 (page)
+              CALL                     1
+              LOAD_GLOBAL              2 (PAGE_SIZE)
+              COMPARE_OP             119 (bool(!=))
+              POP_JUMP_IF_FALSE       32 (to L1)
+              NOT_TAKEN
+
+ 33           LOAD_GLOBAL              5 (ValueError + NULL)
+              LOAD_CONST               1 ('expected a ')
+              LOAD_GLOBAL              2 (PAGE_SIZE)
+              FORMAT_SIMPLE
+              LOAD_CONST               2 ('-byte page, got ')
+              LOAD_GLOBAL              1 (len + NULL)
+              LOAD_FAST_BORROW         0 (page)
+              CALL                     1
+              FORMAT_SIMPLE
+              LOAD_CONST               3 (' bytes')
+              BUILD_STRING             5
+              CALL                     1
+              RAISE_VARARGS            1
+
+ 35   L1:     LOAD_GLOBAL              7 (PageHeader + NULL)
+              LOAD_GLOBAL              8 (PAGE_HEADER)
+              LOAD_ATTR               11 (unpack_from + NULL|self)
+              LOAD_FAST_BORROW         0 (page)
+              CALL                     1
+              PUSH_NULL
+              CALL_FUNCTION_EX
+              STORE_FAST               1 (header)
+
+ 36           LOAD_GLOBAL              8 (PAGE_HEADER)
+              LOAD_ATTR               12 (size)
+              LOAD_FAST_BORROW         1 (header)
+              LOAD_ATTR               14 (slot_count)
+              LOAD_GLOBAL             16 (SLOT_SIZE)
+              BINARY_OP                5 (*)
+              BINARY_OP                0 (+)
+              STORE_FAST               2 (slots_end)
+
+ 37           LOAD_FAST_BORROW         1 (header)
+              LOAD_ATTR               18 (record_start)
+              LOAD_GLOBAL              2 (PAGE_SIZE)
+              COMPARE_OP             148 (bool(>))
+              POP_JUMP_IF_FALSE       12 (to L2)
+              NOT_TAKEN
+
+ 38           LOAD_GLOBAL              5 (ValueError + NULL)
+              LOAD_CONST               4 ('record area starts beyond the end of the page')
+              CALL                     1
+              RAISE_VARARGS            1
+
+ 39   L2:     LOAD_FAST_BORROW_LOAD_FAST_BORROW 33 (slots_end, header)
+              LOAD_ATTR               18 (record_start)
+              COMPARE_OP             148 (bool(>))
+              POP_JUMP_IF_FALSE       12 (to L3)
+              NOT_TAKEN
+
+ 40           LOAD_GLOBAL              5 (ValueError + NULL)
+              LOAD_CONST               5 ('slot directory overlaps the record area')
+              CALL                     1
+              RAISE_VARARGS            1
+
+ 41   L3:     LOAD_FAST_BORROW         1 (header)
+              RETURN_VALUE
+
+Disassembly of <code object __annotate__ at 0x7a0155610470, file "pydb_vm/io_layer/page.py", line 44>:
+ 44           RESUME                   0
+              LOAD_FAST_BORROW         0 (format)
+              LOAD_SMALL_INT           2
+              COMPARE_OP             132 (>)
+              POP_JUMP_IF_FALSE        3 (to L1)
+              NOT_TAKEN
+              LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+              RAISE_VARARGS            1
+      L1:     LOAD_CONST               1 ('page')
+              LOAD_GLOBAL              0 (bytearray)
+              LOAD_CONST               2 ('payload')
+              LOAD_GLOBAL              2 (bytes)
+              LOAD_CONST               3 ('return')
+              LOAD_GLOBAL              4 (int)
+              BUILD_MAP                3
+              RETURN_VALUE
+
+Disassembly of <code object insert_record at 0x33ab3440, file "pydb_vm/io_layer/page.py", line 44>:
+ 44           RESUME                   0
+
+ 50           LOAD_GLOBAL              1 (read_page_header + NULL)
+              LOAD_FAST_BORROW         0 (page)
+              CALL                     1
+              STORE_FAST               2 (header)
+
+ 51           LOAD_GLOBAL              3 (len + NULL)
+              LOAD_FAST_BORROW         1 (payload)
+              CALL                     1
+              STORE_FAST               3 (length)
+
+ 52           LOAD_GLOBAL              4 (PAGE_HEADER)
+              LOAD_ATTR                6 (size)
+              LOAD_FAST_BORROW         2 (header)
+              LOAD_ATTR                8 (slot_count)
+              LOAD_GLOBAL             10 (SLOT_SIZE)
+              BINARY_OP                5 (*)
+              BINARY_OP                0 (+)
+              STORE_FAST               4 (slot_offset)
+
+ 53           LOAD_FAST_BORROW         2 (header)
+              LOAD_ATTR               12 (record_start)
+              LOAD_FAST_BORROW         3 (length)
+              BINARY_OP               10 (-)
+              STORE_FAST               5 (record_start)
+
+ 54           LOAD_FAST_BORROW         4 (slot_offset)
+              LOAD_GLOBAL             10 (SLOT_SIZE)
+              BINARY_OP                0 (+)
+              LOAD_FAST_BORROW         5 (record_start)
+              COMPARE_OP             148 (bool(>))
+              POP_JUMP_IF_FALSE       12 (to L1)
+              NOT_TAKEN
+
+ 55           LOAD_GLOBAL             15 (ValueError + NULL)
+              LOAD_CONST               1 ('page has insufficient space for the record and its slot')
+              CALL                     1
+              RAISE_VARARGS            1
+
+ 57   L1:     LOAD_FAST_BORROW_LOAD_FAST_BORROW 16 (payload, page)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 82 (record_start, header)
+              LOAD_ATTR               12 (record_start)
+              STORE_SLICE
+
+ 58           LOAD_GLOBAL             16 (SLOT)
+              LOAD_ATTR               19 (pack_into + NULL|self)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 4 (page, slot_offset)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 83 (record_start, length)
+              CALL                     4
+              POP_TOP
+
+ 59           LOAD_GLOBAL              4 (PAGE_HEADER)
+              LOAD_ATTR               19 (pack_into + NULL|self)
+
+ 60           LOAD_FAST_BORROW         0 (page)
+              LOAD_SMALL_INT           0
+              LOAD_FAST_BORROW         2 (header)
+              LOAD_ATTR               20 (page_id)
+              LOAD_FAST_BORROW         2 (header)
+              LOAD_ATTR               22 (lsn)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 82 (record_start, header)
+              LOAD_ATTR                8 (slot_count)
+              LOAD_SMALL_INT           1
+              BINARY_OP                0 (+)
+
+ 59           CALL                     6
+              POP_TOP
+
+ 62           LOAD_FAST_BORROW         2 (header)
+              LOAD_ATTR                8 (slot_count)
+              RETURN_VALUE
+
+Disassembly of <code object __annotate__ at 0x7a015556a890, file "pydb_vm/io_layer/page.py", line 65>:
+ 65           RESUME                   0
+              LOAD_FAST_BORROW         0 (format)
+              LOAD_SMALL_INT           2
+              COMPARE_OP             132 (>)
+              POP_JUMP_IF_FALSE        3 (to L1)
+              NOT_TAKEN
+              LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+              RAISE_VARARGS            1
+      L1:     LOAD_CONST               1 ('page')
+              LOAD_GLOBAL              0 (bytes)
+              LOAD_GLOBAL              2 (bytearray)
+              BINARY_OP                7 (|)
+              LOAD_CONST               2 ('slot_number')
+              LOAD_GLOBAL              4 (int)
+              LOAD_CONST               3 ('return')
+              LOAD_GLOBAL              0 (bytes)
+              BUILD_MAP                3
+              RETURN_VALUE
+
+Disassembly of <code object read_record at 0x33acaa60, file "pydb_vm/io_layer/page.py", line 65>:
+ 65           RESUME                   0
+
+ 67           LOAD_GLOBAL              1 (read_page_header + NULL)
+              LOAD_FAST_BORROW         0 (page)
+              CALL                     1
+              STORE_FAST               2 (header)
+
+ 68           LOAD_SMALL_INT           0
+              LOAD_FAST                1 (slot_number)
+              SWAP                     2
+              COPY                     2
+              COMPARE_OP              58 (bool(<=))
+              POP_JUMP_IF_FALSE       18 (to L1)
+              NOT_TAKEN
+              LOAD_FAST_BORROW         2 (header)
+              LOAD_ATTR                2 (slot_count)
+              COMPARE_OP              18 (bool(<))
+              POP_JUMP_IF_TRUE        14 (to L3)
+              NOT_TAKEN
+              JUMP_FORWARD             1 (to L2)
+      L1:     POP_TOP
+
+ 69   L2:     LOAD_GLOBAL              5 (IndexError + NULL)
+              LOAD_CONST               1 ('slot number outside the directory')
+              CALL                     1
+              RAISE_VARARGS            1
+
+ 70   L3:     LOAD_GLOBAL              6 (PAGE_HEADER)
+              LOAD_ATTR                8 (size)
+              LOAD_FAST_BORROW         1 (slot_number)
+              LOAD_GLOBAL             10 (SLOT_SIZE)
+              BINARY_OP                5 (*)
+              BINARY_OP                0 (+)
+              STORE_FAST               3 (slot_offset)
+
+ 71           LOAD_GLOBAL             12 (SLOT)
+              LOAD_ATTR               15 (unpack_from + NULL|self)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 3 (page, slot_offset)
+              CALL                     2
+              UNPACK_SEQUENCE          2
+              STORE_FAST_STORE_FAST   69 (offset, length)
+
+ 72           LOAD_FAST_BORROW_LOAD_FAST_BORROW 69 (offset, length)
+              BINARY_OP                0 (+)
+              STORE_FAST               6 (end)
+
+ 73           LOAD_FAST_BORROW_LOAD_FAST_BORROW 66 (offset, header)
+              LOAD_ATTR               16 (record_start)
+              COMPARE_OP              18 (bool(<))
+              POP_JUMP_IF_TRUE        12 (to L4)
+              NOT_TAKEN
+              LOAD_FAST_BORROW         6 (end)
+              LOAD_GLOBAL             18 (PAGE_SIZE)
+              COMPARE_OP             148 (bool(>))
+              POP_JUMP_IF_FALSE       12 (to L5)
+              NOT_TAKEN
+
+ 74   L4:     LOAD_GLOBAL             21 (ValueError + NULL)
+              LOAD_CONST               2 ('slot points outside the record area')
+              CALL                     1
+              RAISE_VARARGS            1
+
+ 75   L5:     LOAD_GLOBAL             23 (bytes + NULL)
+              LOAD_GLOBAL             25 (memoryview + NULL)
+              LOAD_FAST_BORROW         0 (page)
+              CALL                     1
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 70 (offset, end)
+              BINARY_SLICE
+              CALL                     1
+              RETURN_VALUE
+  0           RESUME                   0
+
+  1           LOAD_CONST               0 ('Exact positional I/O for fixed-size database pages.')
+              STORE_NAME               0 (__doc__)
+
+  2           LOAD_SMALL_INT           0
+              LOAD_CONST               1 (('contextmanager',))
+              IMPORT_NAME              1 (contextlib)
+              IMPORT_FROM              2 (contextmanager)
+              STORE_NAME               2 (contextmanager)
+              POP_TOP
+
+  3           LOAD_SMALL_INT           0
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              3 (fcntl)
+              STORE_NAME               3 (fcntl)
+
+  4           LOAD_SMALL_INT           0
+              LOAD_CONST               2 (None)
+              IMPORT_NAME              4 (os)
+              STORE_NAME               4 (os)
+
+  7           LOAD_SMALL_INT           1
+              LOAD_CONST               3 (('PAGE_SIZE', 'empty_page'))
+              IMPORT_NAME              5 (page)
+              IMPORT_FROM              6 (PAGE_SIZE)
+              STORE_NAME               6 (PAGE_SIZE)
+              IMPORT_FROM              7 (empty_page)
+              STORE_NAME               7 (empty_page)
+              POP_TOP
+
+ 10           LOAD_CONST               4 (<code object __annotate__ at 0x7b69cce86830, file "pydb_vm/io_layer/pager.py", line 10>)
+              MAKE_FUNCTION
+              LOAD_CONST               5 (<code object page_offset at 0x7b69ccd6a890, file "pydb_vm/io_layer/pager.py", line 10>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE  16 (annotate)
+              STORE_NAME               8 (page_offset)
+
+ 16           LOAD_CONST               6 (<code object __annotate__ at 0x7b69cce10470, file "pydb_vm/io_layer/pager.py", line 16>)
+              MAKE_FUNCTION
+              LOAD_CONST               7 (<code object read_page at 0x1cc34cb0, file "pydb_vm/io_layer/pager.py", line 16>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE  16 (annotate)
+              STORE_NAME               9 (read_page)
+
+ 31           LOAD_CONST               8 (<code object __annotate__ at 0x7b69ccd6aaf0, file "pydb_vm/io_layer/pager.py", line 31>)
+              MAKE_FUNCTION
+              LOAD_CONST               9 (<code object write_page at 0x1cc62be0, file "pydb_vm/io_layer/pager.py", line 31>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE  16 (annotate)
+              STORE_NAME              10 (write_page)
+
+ 48           LOAD_NAME                2 (contextmanager)
+
+ 49           LOAD_CONST              10 ('writable')
+              LOAD_CONST              11 (False)
+              BUILD_MAP                1
+              LOAD_CONST              12 (<code object open_page_file at 0x1cbebb10, file "pydb_vm/io_layer/pager.py", line 48>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE   2 (kwdefaults)
+
+ 48           CALL                     0
+
+ 49           STORE_NAME              11 (open_page_file)
+
+ 61           LOAD_CONST              13 (<code object __annotate__ at 0x7b69cce86730, file "pydb_vm/io_layer/pager.py", line 61>)
+              MAKE_FUNCTION
+              LOAD_CONST              14 (<code object page_count at 0x7b69cce07840, file "pydb_vm/io_layer/pager.py", line 61>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE  16 (annotate)
+              STORE_NAME              12 (page_count)
+
+ 69           LOAD_CONST              15 (<code object __annotate__ at 0x7b69cce86a30, file "pydb_vm/io_layer/pager.py", line 69>)
+              MAKE_FUNCTION
+              LOAD_CONST              16 (<code object allocate_page at 0x7b69cd912a30, file "pydb_vm/io_layer/pager.py", line 69>)
+              MAKE_FUNCTION
+              SET_FUNCTION_ATTRIBUTE  16 (annotate)
+              STORE_NAME              13 (allocate_page)
+              LOAD_CONST               2 (None)
+              RETURN_VALUE
+
+Disassembly of <code object __annotate__ at 0x7b69cce86830, file "pydb_vm/io_layer/pager.py", line 10>:
+ 10           RESUME                   0
+              LOAD_FAST_BORROW         0 (format)
+              LOAD_SMALL_INT           2
+              COMPARE_OP             132 (>)
+              POP_JUMP_IF_FALSE        3 (to L1)
+              NOT_TAKEN
+              LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+              RAISE_VARARGS            1
+      L1:     LOAD_CONST               1 ('page_id')
+              LOAD_GLOBAL              0 (int)
+              LOAD_CONST               2 ('return')
+              LOAD_GLOBAL              0 (int)
+              BUILD_MAP                2
+              RETURN_VALUE
+
+Disassembly of <code object page_offset at 0x7b69ccd6a890, file "pydb_vm/io_layer/pager.py", line 10>:
+ 10           RESUME                   0
+
+ 11           LOAD_SMALL_INT           0
+              LOAD_FAST                0 (page_id)
+              SWAP                     2
+              COPY                     2
+              COMPARE_OP              58 (bool(<=))
+              POP_JUMP_IF_FALSE        8 (to L1)
+              NOT_TAKEN
+              LOAD_CONST               2 (4294967296)
+              COMPARE_OP              18 (bool(<))
+              POP_JUMP_IF_TRUE        14 (to L3)
+              NOT_TAKEN
+              JUMP_FORWARD             1 (to L2)
+      L1:     POP_TOP
+
+ 12   L2:     LOAD_GLOBAL              1 (ValueError + NULL)
+              LOAD_CONST               1 ('page ID must fit in an unsigned 32-bit field')
+              CALL                     1
+              RAISE_VARARGS            1
+
+ 13   L3:     LOAD_FAST_BORROW         0 (page_id)
+              LOAD_GLOBAL              2 (PAGE_SIZE)
+              BINARY_OP                5 (*)
+              RETURN_VALUE
+
+Disassembly of <code object __annotate__ at 0x7b69cce10470, file "pydb_vm/io_layer/pager.py", line 16>:
+ 16           RESUME                   0
+              LOAD_FAST_BORROW         0 (format)
+              LOAD_SMALL_INT           2
+              COMPARE_OP             132 (>)
+              POP_JUMP_IF_FALSE        3 (to L1)
+              NOT_TAKEN
+              LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+              RAISE_VARARGS            1
+      L1:     LOAD_CONST               1 ('fd')
+              LOAD_GLOBAL              0 (int)
+              LOAD_CONST               2 ('page_id')
+              LOAD_GLOBAL              0 (int)
+              LOAD_CONST               3 ('return')
+              LOAD_GLOBAL              2 (bytearray)
+              BUILD_MAP                3
+              RETURN_VALUE
+
+Disassembly of <code object read_page at 0x1cc34cb0, file "pydb_vm/io_layer/pager.py", line 16>:
+  16           RESUME                   0
+
+  18           LOAD_GLOBAL              1 (page_offset + NULL)
+               LOAD_FAST_BORROW         1 (page_id)
+               CALL                     1
+               STORE_FAST               2 (start)
+
+  19           LOAD_GLOBAL              3 (bytearray + NULL)
+               CALL                     0
+               STORE_FAST               3 (page)
+
+  20   L1:     LOAD_GLOBAL              5 (len + NULL)
+               LOAD_FAST_BORROW         3 (page)
+               CALL                     1
+               LOAD_GLOBAL              6 (PAGE_SIZE)
+               COMPARE_OP              18 (bool(<))
+               POP_JUMP_IF_FALSE      116 (to L5)
+               NOT_TAKEN
+
+  21           NOP
+
+  22   L2:     LOAD_GLOBAL              8 (os)
+               LOAD_ATTR               10 (pread)
+               PUSH_NULL
+               LOAD_FAST_BORROW         0 (fd)
+               LOAD_GLOBAL              6 (PAGE_SIZE)
+               LOAD_GLOBAL              5 (len + NULL)
+               LOAD_FAST_BORROW         3 (page)
+               CALL                     1
+               BINARY_OP               10 (-)
+               LOAD_FAST_BORROW         2 (start)
+               LOAD_GLOBAL              5 (len + NULL)
+               LOAD_FAST_BORROW         3 (page)
+               CALL                     1
+               BINARY_OP                0 (+)
+               CALL                     3
+               STORE_FAST               4 (chunk)
+
+  25   L3:     LOAD_FAST                4 (chunk)
+               TO_BOOL
+               POP_JUMP_IF_TRUE        28 (to L4)
+               NOT_TAKEN
+
+  26           LOAD_GLOBAL             15 (EOFError + NULL)
+               LOAD_CONST               1 ('incomplete page ')
+               LOAD_FAST                1 (page_id)
+               FORMAT_SIMPLE
+               LOAD_CONST               2 (': ')
+               LOAD_GLOBAL              5 (len + NULL)
+               LOAD_FAST                3 (page)
+               CALL                     1
+               FORMAT_SIMPLE
+               LOAD_CONST               3 (' bytes available')
+               BUILD_STRING             5
+               CALL                     1
+               RAISE_VARARGS            1
+
+  27   L4:     LOAD_FAST                3 (page)
+               LOAD_ATTR               17 (extend + NULL|self)
+               LOAD_FAST                4 (chunk)
+               CALL                     1
+               POP_TOP
+               JUMP_BACKWARD          135 (to L1)
+
+  28   L5:     LOAD_FAST_BORROW         3 (page)
+               RETURN_VALUE
+
+  --   L6:     PUSH_EXC_INFO
+
+  23           LOAD_GLOBAL             12 (InterruptedError)
+               CHECK_EXC_MATCH
+               POP_JUMP_IF_FALSE        5 (to L8)
+               NOT_TAKEN
+               POP_TOP
+
+  24   L7:     POP_EXCEPT
+               JUMP_BACKWARD          151 (to L1)
+
+  23   L8:     RERAISE                  0
+
+  --   L9:     COPY                     3
+               POP_EXCEPT
+               RERAISE                  1
+ExceptionTable:
+  L2 to L3 -> L6 [0]
+  L6 to L7 -> L9 [1] lasti
+  L8 to L9 -> L9 [1] lasti
+
+Disassembly of <code object __annotate__ at 0x7b69ccd6aaf0, file "pydb_vm/io_layer/pager.py", line 31>:
+ 31           RESUME                   0
+              LOAD_FAST_BORROW         0 (format)
+              LOAD_SMALL_INT           2
+              COMPARE_OP             132 (>)
+              POP_JUMP_IF_FALSE        3 (to L1)
+              NOT_TAKEN
+              LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+              RAISE_VARARGS            1
+      L1:     LOAD_CONST               1 ('fd')
+              LOAD_GLOBAL              0 (int)
+              LOAD_CONST               2 ('page_id')
+              LOAD_GLOBAL              0 (int)
+              LOAD_CONST               3 ('page')
+              LOAD_GLOBAL              2 (bytes)
+              LOAD_GLOBAL              4 (bytearray)
+              BINARY_OP                7 (|)
+              LOAD_CONST               4 ('return')
+              LOAD_CONST               5 (None)
+              BUILD_MAP                4
+              RETURN_VALUE
+
+Disassembly of <code object write_page at 0x1cc62be0, file "pydb_vm/io_layer/pager.py", line 31>:
+  31            RESUME                   0
+
+  33            LOAD_GLOBAL              1 (page_offset + NULL)
+                LOAD_FAST_BORROW         1 (page_id)
+                CALL                     1
+                STORE_FAST               3 (start)
+
+  34            LOAD_GLOBAL              3 (len + NULL)
+                LOAD_FAST_BORROW         2 (page)
+                CALL                     1
+                LOAD_GLOBAL              4 (PAGE_SIZE)
+                COMPARE_OP             119 (bool(!=))
+                POP_JUMP_IF_FALSE       32 (to L1)
+                NOT_TAKEN
+
+  35            LOAD_GLOBAL              7 (ValueError + NULL)
+                LOAD_CONST               1 ('expected a ')
+                LOAD_GLOBAL              4 (PAGE_SIZE)
+                FORMAT_SIMPLE
+                LOAD_CONST               2 ('-byte page, got ')
+                LOAD_GLOBAL              3 (len + NULL)
+                LOAD_FAST_BORROW         2 (page)
+                CALL                     1
+                FORMAT_SIMPLE
+                LOAD_CONST               3 (' bytes')
+                BUILD_STRING             5
+                CALL                     1
+                RAISE_VARARGS            1
+
+  36    L1:     LOAD_GLOBAL              9 (memoryview + NULL)
+                LOAD_FAST_BORROW         2 (page)
+                CALL                     1
+                STORE_FAST               4 (view)
+
+  37            LOAD_SMALL_INT           0
+                STORE_FAST               5 (written)
+
+  38    L2:     LOAD_FAST_BORROW         5 (written)
+                LOAD_GLOBAL              4 (PAGE_SIZE)
+                COMPARE_OP              18 (bool(<))
+                POP_JUMP_IF_FALSE       63 (to L6)
+                NOT_TAKEN
+
+  39            NOP
+
+  40    L3:     LOAD_GLOBAL             10 (os)
+                LOAD_ATTR               12 (pwrite)
+                PUSH_NULL
+                LOAD_FAST_BORROW_LOAD_FAST_BORROW 4 (fd, view)
+                LOAD_FAST_BORROW         5 (written)
+                LOAD_CONST               4 (None)
+                BINARY_SLICE
+                LOAD_FAST_BORROW_LOAD_FAST_BORROW 53 (start, written)
+                BINARY_OP                0 (+)
+                CALL                     3
+                STORE_FAST               6 (count)
+
+  43    L4:     LOAD_FAST                6 (count)
+                TO_BOOL
+                POP_JUMP_IF_TRUE        12 (to L5)
+                NOT_TAKEN
+
+  44            LOAD_GLOBAL             17 (OSError + NULL)
+                LOAD_CONST               5 ('page write made no progress')
+                CALL                     1
+                RAISE_VARARGS            1
+
+  45    L5:     LOAD_FAST_LOAD_FAST     86 (written, count)
+                BINARY_OP               13 (+=)
+                STORE_FAST               5 (written)
+                JUMP_BACKWARD           73 (to L2)
+
+  38    L6:     LOAD_CONST               4 (None)
+                RETURN_VALUE
+
+  --    L7:     PUSH_EXC_INFO
+
+  41            LOAD_GLOBAL             14 (InterruptedError)
+                CHECK_EXC_MATCH
+                POP_JUMP_IF_FALSE        5 (to L9)
+                NOT_TAKEN
+                POP_TOP
+
+  42    L8:     POP_EXCEPT
+                JUMP_BACKWARD           89 (to L2)
+
+  41    L9:     RERAISE                  0
+
+  --   L10:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L3 to L4 -> L7 [0]
+  L7 to L8 -> L10 [1] lasti
+  L9 to L10 -> L10 [1] lasti
+
+Disassembly of <code object open_page_file at 0x1cbebb10, file "pydb_vm/io_layer/pager.py", line 48>:
+  48            RETURN_GENERATOR
+                POP_TOP
+        L1:     RESUME                   0
+
+  51            LOAD_FAST_BORROW         1 (writable)
+                TO_BOOL
+                POP_JUMP_IF_FALSE       38 (to L2)
+                NOT_TAKEN
+                LOAD_GLOBAL              0 (os)
+                LOAD_ATTR                2 (O_RDWR)
+                LOAD_GLOBAL              0 (os)
+                LOAD_ATTR                4 (O_CREAT)
+                BINARY_OP                7 (|)
+                JUMP_FORWARD            15 (to L3)
+        L2:     LOAD_GLOBAL              0 (os)
+                LOAD_ATTR                6 (O_RDONLY)
+        L3:     STORE_FAST               2 (flags)
+
+  52            LOAD_GLOBAL              0 (os)
+                LOAD_ATTR                8 (open)
+                PUSH_NULL
+                LOAD_FAST_BORROW_LOAD_FAST_BORROW 2 (path, flags)
+                LOAD_CONST               1 (384)
+                CALL                     3
+                STORE_FAST               3 (fd)
+
+  53    L4:     NOP
+
+  54    L5:     LOAD_FAST_BORROW         1 (writable)
+                TO_BOOL
+                POP_JUMP_IF_FALSE       38 (to L6)
+                NOT_TAKEN
+
+  55            LOAD_GLOBAL             10 (fcntl)
+                LOAD_ATTR               12 (flock)
+                PUSH_NULL
+                LOAD_FAST_BORROW         3 (fd)
+                LOAD_GLOBAL             10 (fcntl)
+                LOAD_ATTR               14 (LOCK_EX)
+                CALL                     2
+                POP_TOP
+
+  56    L6:     LOAD_FAST_BORROW         3 (fd)
+                YIELD_VALUE              0
+                RESUME                   1
+                POP_TOP
+
+  58    L7:     LOAD_GLOBAL              0 (os)
+                LOAD_ATTR               16 (close)
+                PUSH_NULL
+                LOAD_FAST_BORROW         3 (fd)
+                CALL                     1
+                POP_TOP
+                LOAD_CONST               2 (None)
+                RETURN_VALUE
+
+  --    L8:     PUSH_EXC_INFO
+
+  58            LOAD_GLOBAL              0 (os)
+                LOAD_ATTR               16 (close)
+                PUSH_NULL
+                LOAD_FAST                3 (fd)
+                CALL                     1
+                POP_TOP
+                RERAISE                  0
+
+  --    L9:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+       L10:     CALL_INTRINSIC_1         3 (INTRINSIC_STOPITERATION_ERROR)
+                RERAISE                  1
+ExceptionTable:
+  L1 to L4 -> L10 [0] lasti
+  L5 to L7 -> L8 [0]
+  L7 to L8 -> L10 [0] lasti
+  L8 to L9 -> L9 [1] lasti
+  L9 to L10 -> L10 [0] lasti
+
+Disassembly of <code object __annotate__ at 0x7b69cce86730, file "pydb_vm/io_layer/pager.py", line 61>:
+ 61           RESUME                   0
+              LOAD_FAST_BORROW         0 (format)
+              LOAD_SMALL_INT           2
+              COMPARE_OP             132 (>)
+              POP_JUMP_IF_FALSE        3 (to L1)
+              NOT_TAKEN
+              LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+              RAISE_VARARGS            1
+      L1:     LOAD_CONST               1 ('fd')
+              LOAD_GLOBAL              0 (int)
+              LOAD_CONST               2 ('return')
+              LOAD_GLOBAL              0 (int)
+              BUILD_MAP                2
+              RETURN_VALUE
+
+Disassembly of <code object page_count at 0x7b69cce07840, file "pydb_vm/io_layer/pager.py", line 61>:
+ 61           RESUME                   0
+
+ 63           LOAD_GLOBAL              1 (divmod + NULL)
+              LOAD_GLOBAL              2 (os)
+              LOAD_ATTR                4 (fstat)
+              PUSH_NULL
+              LOAD_FAST_BORROW         0 (fd)
+              CALL                     1
+              LOAD_ATTR                6 (st_size)
+              LOAD_GLOBAL              8 (PAGE_SIZE)
+              CALL                     2
+              UNPACK_SEQUENCE          2
+              STORE_FAST_STORE_FAST   18 (count, trailing)
+
+ 64           LOAD_FAST_BORROW         2 (trailing)
+              TO_BOOL
+              POP_JUMP_IF_FALSE       16 (to L1)
+              NOT_TAKEN
+
+ 65           LOAD_GLOBAL             11 (ValueError + NULL)
+              LOAD_CONST               1 ('database ends with ')
+              LOAD_FAST_BORROW         2 (trailing)
+              FORMAT_SIMPLE
+              LOAD_CONST               2 (' bytes of a partial page')
+              BUILD_STRING             3
+              CALL                     1
+              RAISE_VARARGS            1
+
+ 66   L1:     LOAD_FAST_BORROW         1 (count)
+              RETURN_VALUE
+
+Disassembly of <code object __annotate__ at 0x7b69cce86a30, file "pydb_vm/io_layer/pager.py", line 69>:
+ 69           RESUME                   0
+              LOAD_FAST_BORROW         0 (format)
+              LOAD_SMALL_INT           2
+              COMPARE_OP             132 (>)
+              POP_JUMP_IF_FALSE        3 (to L1)
+              NOT_TAKEN
+              LOAD_COMMON_CONSTANT     1 (NotImplementedError)
+              RAISE_VARARGS            1
+      L1:     LOAD_CONST               1 ('fd')
+              LOAD_GLOBAL              0 (int)
+              LOAD_CONST               2 ('return')
+              LOAD_GLOBAL              0 (int)
+              BUILD_MAP                2
+              RETURN_VALUE
+
+Disassembly of <code object allocate_page at 0x7b69cd912a30, file "pydb_vm/io_layer/pager.py", line 69>:
+  69           RESUME                   0
+
+  71           LOAD_GLOBAL              1 (page_count + NULL)
+               LOAD_FAST_BORROW         0 (fd)
+               CALL                     1
+               STORE_FAST               1 (page_id)
+
+  72           LOAD_GLOBAL              3 (empty_page + NULL)
+               LOAD_FAST_BORROW         1 (page_id)
+               CALL                     1
+               STORE_FAST               2 (page)
+
+  73           NOP
+
+  74   L1:     LOAD_GLOBAL              5 (write_page + NULL)
+               LOAD_FAST_BORROW_LOAD_FAST_BORROW 1 (fd, page_id)
+               LOAD_FAST_BORROW         2 (page)
+               CALL                     3
+               POP_TOP
+
+  78   L2:     LOAD_FAST_BORROW         1 (page_id)
+               RETURN_VALUE
+
+  --   L3:     PUSH_EXC_INFO
+
+  75           LOAD_GLOBAL              6 (OSError)
+               CHECK_EXC_MATCH
+               POP_JUMP_IF_FALSE       36 (to L4)
+               NOT_TAKEN
+               POP_TOP
+
+  76           LOAD_GLOBAL              8 (os)
+               LOAD_ATTR               10 (ftruncate)
+               PUSH_NULL
+               LOAD_FAST_LOAD_FAST      1 (fd, page_id)
+               LOAD_GLOBAL             12 (PAGE_SIZE)
+               BINARY_OP                5 (*)
+               CALL                     2
+               POP_TOP
+
+  77           RAISE_VARARGS            0
+
+  75   L4:     RERAISE                  0
+
+  --   L5:     COPY                     3
+               POP_EXCEPT
+               RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L3 [0]
+  L3 to L5 -> L5 [1] lasti
+  0           RESUME                   0
+
+  1           LOAD_SMALL_INT           0
+              LOAD_CONST               1 (('Path',))
+              IMPORT_NAME              0 (pathlib)
+              IMPORT_FROM              1 (Path)
+              STORE_NAME               1 (Path)
+              POP_TOP
+
+  2           LOAD_SMALL_INT           0
+              LOAD_CONST               2 (('TemporaryDirectory',))
+              IMPORT_NAME              2 (tempfile)
+              IMPORT_FROM              3 (TemporaryDirectory)
+              STORE_NAME               3 (TemporaryDirectory)
+              POP_TOP
+
+  3           LOAD_SMALL_INT           0
+              LOAD_CONST               3 (None)
+              IMPORT_NAME              4 (unittest)
+              STORE_NAME               4 (unittest)
+
+  5           LOAD_SMALL_INT           0
+              LOAD_CONST               4 (('append_record', 'scan_records'))
+              IMPORT_NAME              5 (pydb_vm.io_layer.heap)
+              IMPORT_FROM              6 (append_record)
+              STORE_NAME               6 (append_record)
+              IMPORT_FROM              7 (scan_records)
+              STORE_NAME               7 (scan_records)
+              POP_TOP
+
+  6           LOAD_SMALL_INT           0
+              LOAD_CONST               5 (('read_record',))
+              IMPORT_NAME              8 (pydb_vm.io_layer.page)
+              IMPORT_FROM              9 (read_record)
+              STORE_NAME               9 (read_record)
+              POP_TOP
+
+  7           LOAD_SMALL_INT           0
+              LOAD_CONST               6 (('open_page_file', 'page_count', 'read_page'))
+              IMPORT_NAME             10 (pydb_vm.io_layer.pager)
+              IMPORT_FROM             11 (open_page_file)
+              STORE_NAME              11 (open_page_file)
+              IMPORT_FROM             12 (page_count)
+              STORE_NAME              12 (page_count)
+              IMPORT_FROM             13 (read_page)
+              STORE_NAME              13 (read_page)
+              POP_TOP
+
+ 10           LOAD_BUILD_CLASS
+              PUSH_NULL
+              LOAD_CONST               7 (<code object HeapTests at 0x7df699582830, file "tests/test_heap.py", line 10>)
+              MAKE_FUNCTION
+              LOAD_CONST               8 ('HeapTests')
+              LOAD_NAME                4 (unittest)
+              LOAD_ATTR               28 (TestCase)
+              CALL                     3
+              STORE_NAME              15 (HeapTests)
+              LOAD_CONST               3 (None)
+              RETURN_VALUE
+
+Disassembly of <code object HeapTests at 0x7df699582830, file "tests/test_heap.py", line 10>:
+  --           MAKE_CELL                0 (__classdict__)
+
+  10           RESUME                   0
+               LOAD_NAME                0 (__name__)
+               STORE_NAME               1 (__module__)
+               LOAD_CONST               0 ('HeapTests')
+               STORE_NAME               2 (__qualname__)
+               LOAD_SMALL_INT          10
+               STORE_NAME               3 (__firstlineno__)
+               LOAD_LOCALS
+               STORE_DEREF              0 (__classdict__)
+
+  11           LOAD_CONST               1 (<code object test_append_reopens_and_moves_to_next_page at 0x37480750, file "tests/test_heap.py", line 11>)
+               MAKE_FUNCTION
+               STORE_NAME               4 (test_append_reopens_and_moves_to_next_page)
+
+  22           LOAD_CONST               2 (<code object test_scan_order_after_reopen_and_corrupt_page at 0x37500720, file "tests/test_heap.py", line 22>)
+               MAKE_FUNCTION
+               STORE_NAME               5 (test_scan_order_after_reopen_and_corrupt_page)
+               LOAD_CONST               3 (())
+               STORE_NAME               6 (__static_attributes__)
+               LOAD_FAST_BORROW         0 (__classdict__)
+               STORE_NAME               7 (__classdictcell__)
+               LOAD_CONST               4 (None)
+               RETURN_VALUE
+
+Disassembly of <code object test_append_reopens_and_moves_to_next_page at 0x37480750, file "tests/test_heap.py", line 11>:
+  11            RESUME                   0
+
+  12            LOAD_GLOBAL              1 (TemporaryDirectory + NULL)
+                CALL                     0
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L1:     STORE_FAST               1 (directory)
+
+  13            LOAD_GLOBAL              3 (Path + NULL)
+                LOAD_FAST_BORROW         1 (directory)
+                CALL                     1
+                LOAD_CONST               0 ('heap')
+                BINARY_OP               11 (/)
+                STORE_FAST               2 (path)
+
+  14            LOAD_GLOBAL              5 (open_page_file + NULL)
+                LOAD_FAST_BORROW         2 (path)
+                LOAD_CONST               1 (True)
+                LOAD_CONST               2 (('writable',))
+                CALL_KW                  2
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L2:     STORE_FAST               3 (fd)
+
+  15            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL              9 (append_record + NULL)
+                LOAD_FAST_BORROW         3 (fd)
+                LOAD_CONST               3 (b'cat')
+                CALL                     2
+                LOAD_CONST               7 ((0, 0))
+                CALL                     2
+                POP_TOP
+
+  16            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL              9 (append_record + NULL)
+                LOAD_FAST_BORROW         3 (fd)
+                LOAD_CONST               4 (b'')
+                CALL                     2
+                LOAD_CONST               8 ((0, 1))
+                CALL                     2
+                POP_TOP
+
+  17            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL              9 (append_record + NULL)
+                LOAD_FAST_BORROW         3 (fd)
+                LOAD_GLOBAL             11 (bytes + NULL)
+                LOAD_CONST               5 (4076)
+                CALL                     1
+                CALL                     2
+                LOAD_CONST               9 ((1, 0))
+                CALL                     2
+                POP_TOP
+
+  14    L3:     LOAD_CONST               6 (None)
+                LOAD_CONST               6 (None)
+                LOAD_CONST               6 (None)
+                CALL                     3
+                POP_TOP
+
+  18    L4:     LOAD_GLOBAL              5 (open_page_file + NULL)
+                LOAD_FAST_BORROW         2 (path)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L5:     STORE_FAST               3 (fd)
+
+  19            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL             13 (page_count + NULL)
+                LOAD_FAST_BORROW         3 (fd)
+                CALL                     1
+                LOAD_SMALL_INT           2
+                CALL                     2
+                POP_TOP
+
+  20            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL             15 (read_record + NULL)
+                LOAD_GLOBAL             17 (read_page + NULL)
+                LOAD_FAST_BORROW         3 (fd)
+                LOAD_SMALL_INT           0
+                CALL                     2
+                LOAD_SMALL_INT           0
+                CALL                     2
+                LOAD_CONST               3 (b'cat')
+                CALL                     2
+                POP_TOP
+
+  18    L6:     LOAD_CONST               6 (None)
+                LOAD_CONST               6 (None)
+                LOAD_CONST               6 (None)
+                CALL                     3
+                POP_TOP
+
+  12    L7:     LOAD_CONST               6 (None)
+                LOAD_CONST               6 (None)
+                LOAD_CONST               6 (None)
+                CALL                     3
+                POP_TOP
+                LOAD_CONST               6 (None)
+                RETURN_VALUE
+
+  14    L8:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L9)
+                NOT_TAKEN
+                RERAISE                  2
+        L9:     POP_TOP
+       L10:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 119 (to L4)
+
+  --   L11:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  18   L12:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L13)
+                NOT_TAKEN
+                RERAISE                  2
+       L13:     POP_TOP
+       L14:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 45 (to L7)
+
+  --   L15:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  12   L16:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L17)
+                NOT_TAKEN
+                RERAISE                  2
+       L17:     POP_TOP
+       L18:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                LOAD_CONST               6 (None)
+                RETURN_VALUE
+
+  --   L19:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L16 [2] lasti
+  L2 to L3 -> L8 [4] lasti
+  L3 to L5 -> L16 [2] lasti
+  L5 to L6 -> L12 [4] lasti
+  L6 to L7 -> L16 [2] lasti
+  L8 to L10 -> L11 [6] lasti
+  L10 to L12 -> L16 [2] lasti
+  L12 to L14 -> L15 [6] lasti
+  L14 to L16 -> L16 [2] lasti
+  L16 to L18 -> L19 [4] lasti
+
+Disassembly of <code object test_scan_order_after_reopen_and_corrupt_page at 0x37500720, file "tests/test_heap.py", line 22>:
+  22            RESUME                   0
+
+  23            BUILD_LIST               0
+                LOAD_CONST               7 ((b'\xff\x00', b'', b'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz', b'last'))
+                LIST_EXTEND              1
+                STORE_FAST               1 (records)
+
+  24            LOAD_GLOBAL              1 (TemporaryDirectory + NULL)
+                CALL                     0
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L1:     STORE_FAST               2 (directory)
+
+  25            LOAD_GLOBAL              3 (Path + NULL)
+                LOAD_FAST_BORROW         2 (directory)
+                CALL                     1
+                LOAD_CONST               1 ('heap')
+                BINARY_OP               11 (/)
+                STORE_FAST               3 (path)
+
+  26            LOAD_GLOBAL              5 (open_page_file + NULL)
+                LOAD_FAST_BORROW         3 (path)
+                LOAD_CONST               2 (True)
+                LOAD_CONST               3 (('writable',))
+                CALL_KW                  2
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L2:     STORE_FAST               4 (fd)
+
+  27            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL              9 (list + NULL)
+                LOAD_GLOBAL             11 (scan_records + NULL)
+                LOAD_FAST_BORROW         4 (fd)
+                CALL                     1
+                CALL                     1
+                BUILD_LIST               0
+                CALL                     2
+                POP_TOP
+
+  28            LOAD_FAST_BORROW         1 (records)
+                GET_ITER
+        L3:     FOR_ITER                14 (to L4)
+                STORE_FAST               5 (payload)
+
+  29            LOAD_GLOBAL             13 (append_record + NULL)
+                LOAD_FAST_BORROW_LOAD_FAST_BORROW 69 (fd, payload)
+                CALL                     2
+                POP_TOP
+                JUMP_BACKWARD           16 (to L3)
+
+  28    L4:     END_FOR
+                POP_ITER
+
+  26    L5:     LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                CALL                     3
+                POP_TOP
+
+  30    L6:     LOAD_GLOBAL              5 (open_page_file + NULL)
+                LOAD_FAST_BORROW         3 (path)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L7:     STORE_FAST               4 (fd)
+
+  31            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL              9 (list + NULL)
+                LOAD_GLOBAL             11 (scan_records + NULL)
+                LOAD_FAST_BORROW         4 (fd)
+                CALL                     1
+                CALL                     1
+                LOAD_FAST_BORROW         1 (records)
+                CALL                     2
+                POP_TOP
+
+  30    L8:     LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                CALL                     3
+                POP_TOP
+
+  32    L9:     LOAD_FAST_BORROW         3 (path)
+                LOAD_ATTR               15 (open + NULL|self)
+                LOAD_CONST               5 ('r+b')
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+       L10:     STORE_FAST               6 (stream)
+
+  33            LOAD_FAST_BORROW         6 (stream)
+                LOAD_ATTR               17 (seek + NULL|self)
+                LOAD_CONST               6 (4096)
+                CALL                     1
+                POP_TOP
+
+  34            LOAD_FAST_BORROW         6 (stream)
+                LOAD_ATTR               19 (write + NULL|self)
+                LOAD_GLOBAL             21 (bytes + NULL)
+                LOAD_SMALL_INT           4
+                CALL                     1
+                CALL                     1
+                POP_TOP
+
+  32   L11:     LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                CALL                     3
+                POP_TOP
+
+  35   L12:     LOAD_GLOBAL              5 (open_page_file + NULL)
+                LOAD_FAST_BORROW         3 (path)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+       L13:     STORE_FAST               4 (fd)
+
+  36            LOAD_GLOBAL             11 (scan_records + NULL)
+                LOAD_FAST_BORROW         4 (fd)
+                CALL                     1
+                STORE_FAST               7 (rows)
+
+  37            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL             23 (next + NULL)
+                LOAD_FAST_BORROW         7 (rows)
+                CALL                     1
+                LOAD_FAST_BORROW         1 (records)
+                LOAD_SMALL_INT           0
+                BINARY_OP               26 ([])
+                CALL                     2
+                POP_TOP
+
+  38            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL             23 (next + NULL)
+                LOAD_FAST_BORROW         7 (rows)
+                CALL                     1
+                LOAD_FAST_BORROW         1 (records)
+                LOAD_SMALL_INT           1
+                BINARY_OP               26 ([])
+                CALL                     2
+                POP_TOP
+
+  39            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR               25 (assertRaises + NULL|self)
+                LOAD_GLOBAL             26 (ValueError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+       L14:     POP_TOP
+
+  40            LOAD_GLOBAL             23 (next + NULL)
+                LOAD_FAST_BORROW         7 (rows)
+                CALL                     1
+                POP_TOP
+
+  39   L15:     LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                CALL                     3
+                POP_TOP
+
+  35   L16:     LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                CALL                     3
+                POP_TOP
+
+  24   L17:     LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                LOAD_CONST               4 (None)
+                CALL                     3
+                POP_TOP
+                LOAD_CONST               4 (None)
+                RETURN_VALUE
+
+  26   L18:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L19)
+                NOT_TAKEN
+                RERAISE                  2
+       L19:     POP_TOP
+       L20:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                EXTENDED_ARG             1
+                JUMP_BACKWARD_NO_INTERRUPT 324 (to L6)
+
+  --   L21:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  30   L22:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L23)
+                NOT_TAKEN
+                RERAISE                  2
+       L23:     POP_TOP
+       L24:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                EXTENDED_ARG             1
+                JUMP_BACKWARD_NO_INTERRUPT 280 (to L9)
+
+  --   L25:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  32   L26:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L27)
+                NOT_TAKEN
+                RERAISE                  2
+       L27:     POP_TOP
+       L28:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 222 (to L12)
+
+  --   L29:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  39   L30:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L31)
+                NOT_TAKEN
+                RERAISE                  2
+       L31:     POP_TOP
+       L32:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 93 (to L16)
+
+  --   L33:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  35   L34:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L35)
+                NOT_TAKEN
+                RERAISE                  2
+       L35:     POP_TOP
+       L36:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 104 (to L17)
+
+  --   L37:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  24   L38:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L39)
+                NOT_TAKEN
+                RERAISE                  2
+       L39:     POP_TOP
+       L40:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                LOAD_CONST               4 (None)
+                RETURN_VALUE
+
+  --   L41:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L38 [2] lasti
+  L2 to L5 -> L18 [4] lasti
+  L5 to L7 -> L38 [2] lasti
+  L7 to L8 -> L22 [4] lasti
+  L8 to L10 -> L38 [2] lasti
+  L10 to L11 -> L26 [4] lasti
+  L11 to L13 -> L38 [2] lasti
+  L13 to L14 -> L34 [4] lasti
+  L14 to L15 -> L30 [6] lasti
+  L15 to L16 -> L34 [4] lasti
+  L16 to L17 -> L38 [2] lasti
+  L18 to L20 -> L21 [6] lasti
+  L20 to L22 -> L38 [2] lasti
+  L22 to L24 -> L25 [6] lasti
+  L24 to L26 -> L38 [2] lasti
+  L26 to L28 -> L29 [6] lasti
+  L28 to L30 -> L38 [2] lasti
+  L30 to L32 -> L33 [8] lasti
+  L32 to L34 -> L34 [4] lasti
+  L34 to L36 -> L37 [6] lasti
+  L36 to L38 -> L38 [2] lasti
+  L38 to L40 -> L41 [4] lasti
+  0           RESUME                   0
+
+  1           LOAD_SMALL_INT           0
+              LOAD_CONST               1 (None)
+              IMPORT_NAME              0 (unittest)
+              STORE_NAME               0 (unittest)
+
+  3           LOAD_SMALL_INT           0
+              LOAD_CONST               2 (('empty_page', 'insert_record', 'read_page_header', 'read_record'))
+              IMPORT_NAME              1 (pydb_vm.io_layer.page)
+              IMPORT_FROM              2 (empty_page)
+              STORE_NAME               2 (empty_page)
+              IMPORT_FROM              3 (insert_record)
+              STORE_NAME               3 (insert_record)
+              IMPORT_FROM              4 (read_page_header)
+              STORE_NAME               4 (read_page_header)
+              IMPORT_FROM              5 (read_record)
+              STORE_NAME               5 (read_record)
+              POP_TOP
+
+  6           LOAD_BUILD_CLASS
+              PUSH_NULL
+              LOAD_CONST               3 (<code object EmptyPageTests at 0x754d4e546830, file "tests/test_page.py", line 6>)
+              MAKE_FUNCTION
+              LOAD_CONST               4 ('EmptyPageTests')
+              LOAD_NAME                0 (unittest)
+              LOAD_ATTR               12 (TestCase)
+              CALL                     3
+              STORE_NAME               7 (EmptyPageTests)
+
+ 19           LOAD_BUILD_CLASS
+              PUSH_NULL
+              LOAD_CONST               5 (<code object ReadPageHeaderTests at 0x754d4e4d0470, file "tests/test_page.py", line 19>)
+              MAKE_FUNCTION
+              LOAD_CONST               6 ('ReadPageHeaderTests')
+              LOAD_NAME                0 (unittest)
+              LOAD_ATTR               12 (TestCase)
+              CALL                     3
+              STORE_NAME               8 (ReadPageHeaderTests)
+
+ 54           LOAD_BUILD_CLASS
+              PUSH_NULL
+              LOAD_CONST               7 (<code object InsertRecordTests at 0x754d4e4d0360, file "tests/test_page.py", line 54>)
+              MAKE_FUNCTION
+              LOAD_CONST               8 ('InsertRecordTests')
+              LOAD_NAME                0 (unittest)
+              LOAD_ATTR               12 (TestCase)
+              CALL                     3
+              STORE_NAME               9 (InsertRecordTests)
+
+ 99           LOAD_BUILD_CLASS
+              PUSH_NULL
+              LOAD_CONST               9 (<code object ReadRecordTests at 0x754d4e546730, file "tests/test_page.py", line 99>)
+              MAKE_FUNCTION
+              LOAD_CONST              10 ('ReadRecordTests')
+              LOAD_NAME                0 (unittest)
+              LOAD_ATTR               12 (TestCase)
+              CALL                     3
+              STORE_NAME              10 (ReadRecordTests)
+              LOAD_CONST               1 (None)
+              RETURN_VALUE
+
+Disassembly of <code object EmptyPageTests at 0x754d4e546830, file "tests/test_page.py", line 6>:
+  --           MAKE_CELL                0 (__classdict__)
+
+   6           RESUME                   0
+               LOAD_NAME                0 (__name__)
+               STORE_NAME               1 (__module__)
+               LOAD_CONST               0 ('EmptyPageTests')
+               STORE_NAME               2 (__qualname__)
+               LOAD_SMALL_INT           6
+               STORE_NAME               3 (__firstlineno__)
+               LOAD_LOCALS
+               STORE_DEREF              0 (__classdict__)
+
+   7           LOAD_CONST               1 (<code object test_binary_layout at 0x754d4e448b30, file "tests/test_page.py", line 7>)
+               MAKE_FUNCTION
+               STORE_NAME               4 (test_binary_layout)
+
+  11           LOAD_CONST               2 (<code object test_page_id_bounds at 0x754d4e58ead0, file "tests/test_page.py", line 11>)
+               MAKE_FUNCTION
+               STORE_NAME               5 (test_page_id_bounds)
+               LOAD_CONST               3 (())
+               STORE_NAME               6 (__static_attributes__)
+               LOAD_FAST_BORROW         0 (__classdict__)
+               STORE_NAME               7 (__classdictcell__)
+               LOAD_CONST               4 (None)
+               RETURN_VALUE
+
+Disassembly of <code object test_binary_layout at 0x754d4e448b30, file "tests/test_page.py", line 7>:
+  7           RESUME                   0
+
+  8           LOAD_GLOBAL              0 (bytes)
+              LOAD_ATTR                3 (fromhex + NULL|self)
+              LOAD_CONST               0 ('78 56 34 12  00 00 00 00 00 00 00 00  00 10  00 00')
+              CALL                     1
+              STORE_FAST               1 (header)
+
+  9           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_GLOBAL              7 (empty_page + NULL)
+              LOAD_CONST               1 (305419896)
+              CALL                     1
+              LOAD_FAST_BORROW         1 (header)
+              LOAD_GLOBAL              1 (bytes + NULL)
+              LOAD_CONST               2 (4080)
+              CALL                     1
+              BINARY_OP                0 (+)
+              CALL                     2
+              POP_TOP
+              LOAD_CONST               3 (None)
+              RETURN_VALUE
+
+Disassembly of <code object test_page_id_bounds at 0x754d4e58ead0, file "tests/test_page.py", line 11>:
+  11            RESUME                   0
+
+  12            LOAD_CONST               4 ((0, 4294967295))
+                GET_ITER
+        L1:     FOR_ITER                57 (to L2)
+                STORE_FAST               1 (valid)
+
+  13            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                1 (assertEqual + NULL|self)
+                LOAD_GLOBAL              2 (int)
+                LOAD_ATTR                5 (from_bytes + NULL|self)
+                LOAD_GLOBAL              7 (empty_page + NULL)
+                LOAD_FAST_BORROW         1 (valid)
+                CALL                     1
+                LOAD_CONST               1 (slice(None, 4, None))
+                BINARY_OP               26 ([])
+                LOAD_CONST               2 ('little')
+                CALL                     2
+                LOAD_FAST_BORROW         1 (valid)
+                CALL                     2
+                POP_TOP
+                JUMP_BACKWARD           59 (to L1)
+
+  12    L2:     END_FOR
+                POP_ITER
+
+  14            LOAD_CONST               5 ((-1, 4294967296))
+                GET_ITER
+        L3:     FOR_ITER                52 (to L6)
+                STORE_FAST               2 (invalid)
+
+  15            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                9 (assertRaises + NULL|self)
+                LOAD_GLOBAL             10 (ValueError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L4:     POP_TOP
+
+  16            LOAD_GLOBAL              7 (empty_page + NULL)
+                LOAD_FAST_BORROW         2 (invalid)
+                CALL                     1
+                POP_TOP
+
+  15    L5:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+                JUMP_BACKWARD           54 (to L3)
+
+  14    L6:     END_FOR
+                POP_ITER
+                LOAD_CONST               3 (None)
+                RETURN_VALUE
+
+  15    L7:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L8)
+                NOT_TAKEN
+                RERAISE                  2
+        L8:     POP_TOP
+        L9:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD           75 (to L3)
+
+  --   L10:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L4 to L5 -> L7 [3] lasti
+  L7 to L9 -> L10 [5] lasti
+
+Disassembly of <code object ReadPageHeaderTests at 0x754d4e4d0470, file "tests/test_page.py", line 19>:
+  --           MAKE_CELL                0 (__classdict__)
+
+  19           RESUME                   0
+               LOAD_NAME                0 (__name__)
+               STORE_NAME               1 (__module__)
+               LOAD_CONST               0 ('ReadPageHeaderTests')
+               STORE_NAME               2 (__qualname__)
+               LOAD_SMALL_INT          19
+               STORE_NAME               3 (__firstlineno__)
+               LOAD_LOCALS
+               STORE_DEREF              0 (__classdict__)
+
+  20           LOAD_CONST               1 (<code object test_reads_new_page at 0x754d4e3cd4d0, file "tests/test_page.py", line 20>)
+               MAKE_FUNCTION
+               STORE_NAME               4 (test_reads_new_page)
+
+  27           LOAD_CONST               2 (<code object test_reads_full_page_with_one_record at 0x754d4e6a0cb0, file "tests/test_page.py", line 27>)
+               MAKE_FUNCTION
+               STORE_NAME               5 (test_reads_full_page_with_one_record)
+
+  34           LOAD_CONST               3 (<code object test_requires_exactly_one_page at 0x754d4e58ecc0, file "tests/test_page.py", line 34>)
+               MAKE_FUNCTION
+               STORE_NAME               6 (test_requires_exactly_one_page)
+
+  39           LOAD_CONST               4 (<code object test_rejects_impossible_region_boundaries at 0x34dccab0, file "tests/test_page.py", line 39>)
+               MAKE_FUNCTION
+               STORE_NAME               7 (test_rejects_impossible_region_boundaries)
+               LOAD_CONST               5 (())
+               STORE_NAME               8 (__static_attributes__)
+               LOAD_FAST_BORROW         0 (__classdict__)
+               STORE_NAME               9 (__classdictcell__)
+               LOAD_CONST               6 (None)
+               RETURN_VALUE
+
+Disassembly of <code object test_reads_new_page at 0x754d4e3cd4d0, file "tests/test_page.py", line 20>:
+ 20           RESUME                   0
+
+ 21           LOAD_GLOBAL              1 (read_page_header + NULL)
+              LOAD_GLOBAL              3 (empty_page + NULL)
+              LOAD_CONST               0 (513)
+              CALL                     1
+              CALL                     1
+              STORE_FAST               1 (header)
+
+ 22           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_FAST_BORROW         1 (header)
+              LOAD_ATTR                6 (page_id)
+              LOAD_CONST               0 (513)
+              CALL                     2
+              POP_TOP
+
+ 23           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_FAST_BORROW         1 (header)
+              LOAD_ATTR                8 (lsn)
+              LOAD_SMALL_INT           0
+              CALL                     2
+              POP_TOP
+
+ 24           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_FAST_BORROW         1 (header)
+              LOAD_ATTR               10 (record_start)
+              LOAD_CONST               1 (4096)
+              CALL                     2
+              POP_TOP
+
+ 25           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_FAST_BORROW         1 (header)
+              LOAD_ATTR               12 (slot_count)
+              LOAD_SMALL_INT           0
+              CALL                     2
+              POP_TOP
+              LOAD_CONST               2 (None)
+              RETURN_VALUE
+
+Disassembly of <code object test_reads_full_page_with_one_record at 0x754d4e6a0cb0, file "tests/test_page.py", line 27>:
+ 27           RESUME                   0
+
+ 29           LOAD_GLOBAL              0 (bytes)
+              LOAD_ATTR                3 (fromhex + NULL|self)
+              LOAD_CONST               0 ('01 02 00 00  01 00 00 00 01 00 00 00  14 00  01 00')
+              CALL                     1
+              STORE_FAST               1 (header)
+
+ 30           LOAD_GLOBAL              0 (bytes)
+              LOAD_ATTR                3 (fromhex + NULL|self)
+              LOAD_CONST               1 ('14 00  ec 0f')
+              CALL                     1
+              STORE_FAST               2 (slot)
+
+ 31           LOAD_FAST_BORROW_LOAD_FAST_BORROW 18 (header, slot)
+              BINARY_OP                0 (+)
+              LOAD_GLOBAL              1 (bytes + NULL)
+              LOAD_CONST               2 (4076)
+              CALL                     1
+              BINARY_OP                0 (+)
+              STORE_FAST               3 (page)
+
+ 32           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_GLOBAL              7 (read_page_header + NULL)
+              LOAD_FAST_BORROW         3 (page)
+              CALL                     1
+              LOAD_CONST               4 ((513, 4294967297, 20, 1))
+              CALL                     2
+              POP_TOP
+              LOAD_CONST               3 (None)
+              RETURN_VALUE
+
+Disassembly of <code object test_requires_exactly_one_page at 0x754d4e58ecc0, file "tests/test_page.py", line 34>:
+  34            RESUME                   0
+
+  35            LOAD_CONST               3 ((0, 16, 4095, 4097))
+                GET_ITER
+        L1:     FOR_ITER                96 (to L6)
+                STORE_FAST               1 (length)
+
+  36            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                1 (subTest + NULL|self)
+                LOAD_FAST_BORROW         1 (length)
+                LOAD_CONST               1 (('length',))
+                CALL_KW                  1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L2:     POP_TOP
+                LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                3 (assertRaises + NULL|self)
+                LOAD_GLOBAL              4 (ValueError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L3:     POP_TOP
+
+  37            LOAD_GLOBAL              7 (read_page_header + NULL)
+                LOAD_GLOBAL              9 (bytes + NULL)
+                LOAD_FAST_BORROW         1 (length)
+                CALL                     1
+                CALL                     1
+                POP_TOP
+
+  36    L4:     LOAD_CONST               2 (None)
+                LOAD_CONST               2 (None)
+                LOAD_CONST               2 (None)
+                CALL                     3
+                POP_TOP
+        L5:     LOAD_CONST               2 (None)
+                LOAD_CONST               2 (None)
+                LOAD_CONST               2 (None)
+                CALL                     3
+                POP_TOP
+                JUMP_BACKWARD           98 (to L1)
+
+  35    L6:     END_FOR
+                POP_ITER
+                LOAD_CONST               2 (None)
+                RETURN_VALUE
+
+  36    L7:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L8)
+                NOT_TAKEN
+                RERAISE                  2
+        L8:     POP_TOP
+        L9:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 30 (to L5)
+
+  --   L10:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  36   L11:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L12)
+                NOT_TAKEN
+                RERAISE                  2
+       L12:     POP_TOP
+       L13:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD          138 (to L1)
+
+  --   L14:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L2 to L3 -> L11 [3] lasti
+  L3 to L4 -> L7 [5] lasti
+  L4 to L5 -> L11 [3] lasti
+  L7 to L9 -> L10 [7] lasti
+  L9 to L11 -> L11 [3] lasti
+  L11 to L13 -> L14 [5] lasti
+
+Disassembly of <code object test_rejects_impossible_region_boundaries at 0x34dccab0, file "tests/test_page.py", line 39>:
+  39            RESUME                   0
+
+  40            LOAD_CONST               7 (((4097, 0), (15, 0), (19, 1), (4096, 1021)))
+                GET_ITER
+        L1:     FOR_ITER               142 (to L6)
+                UNPACK_SEQUENCE          2
+                STORE_FAST_STORE_FAST   18 (start, count)
+
+  46            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                1 (subTest + NULL|self)
+                LOAD_FAST_BORROW_LOAD_FAST_BORROW 18 (start, count)
+                LOAD_CONST               1 (('start', 'count'))
+                CALL_KW                  2
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L2:     POP_TOP
+
+  47            LOAD_GLOBAL              3 (empty_page + NULL)
+                LOAD_CONST               2 (513)
+                CALL                     1
+                STORE_FAST               3 (page)
+
+  48            LOAD_FAST_BORROW         1 (start)
+                LOAD_ATTR                5 (to_bytes + NULL|self)
+                LOAD_SMALL_INT           2
+                LOAD_CONST               3 ('little')
+                CALL                     2
+                LOAD_FAST_BORROW         3 (page)
+                LOAD_CONST               4 (slice(12, 14, None))
+                STORE_SUBSCR
+
+  49            LOAD_FAST_BORROW         2 (count)
+                LOAD_ATTR                5 (to_bytes + NULL|self)
+                LOAD_SMALL_INT           2
+                LOAD_CONST               3 ('little')
+                CALL                     2
+                LOAD_FAST_BORROW         3 (page)
+                LOAD_CONST               5 (slice(14, 16, None))
+                STORE_SUBSCR
+
+  50            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertRaises + NULL|self)
+                LOAD_GLOBAL              8 (ValueError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L3:     POP_TOP
+
+  51            LOAD_GLOBAL             11 (read_page_header + NULL)
+                LOAD_FAST_BORROW         3 (page)
+                CALL                     1
+                POP_TOP
+
+  50    L4:     LOAD_CONST               6 (None)
+                LOAD_CONST               6 (None)
+                LOAD_CONST               6 (None)
+                CALL                     3
+                POP_TOP
+
+  46    L5:     LOAD_CONST               6 (None)
+                LOAD_CONST               6 (None)
+                LOAD_CONST               6 (None)
+                CALL                     3
+                POP_TOP
+                JUMP_BACKWARD          144 (to L1)
+
+  40    L6:     END_FOR
+                POP_ITER
+                LOAD_CONST               6 (None)
+                RETURN_VALUE
+
+  50    L7:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L8)
+                NOT_TAKEN
+                RERAISE                  2
+        L8:     POP_TOP
+        L9:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 30 (to L5)
+
+  --   L10:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  46   L11:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L12)
+                NOT_TAKEN
+                RERAISE                  2
+       L12:     POP_TOP
+       L13:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD          184 (to L1)
+
+  --   L14:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L2 to L3 -> L11 [3] lasti
+  L3 to L4 -> L7 [5] lasti
+  L4 to L5 -> L11 [3] lasti
+  L7 to L9 -> L10 [7] lasti
+  L9 to L11 -> L11 [3] lasti
+  L11 to L13 -> L14 [5] lasti
+
+Disassembly of <code object InsertRecordTests at 0x754d4e4d0360, file "tests/test_page.py", line 54>:
+  --           MAKE_CELL                0 (__classdict__)
+
+  54           RESUME                   0
+               LOAD_NAME                0 (__name__)
+               STORE_NAME               1 (__module__)
+               LOAD_CONST               0 ('InsertRecordTests')
+               STORE_NAME               2 (__qualname__)
+               LOAD_SMALL_INT          54
+               STORE_NAME               3 (__firstlineno__)
+               LOAD_LOCALS
+               STORE_DEREF              0 (__classdict__)
+
+  55           LOAD_CONST               1 (<code object test_two_inserts_preserve_records_and_page_identity at 0x34e5ca30, file "tests/test_page.py", line 55>)
+               MAKE_FUNCTION
+               STORE_NAME               4 (test_two_inserts_preserve_records_and_page_identity)
+
+  67           LOAD_CONST               2 (<code object test_record_and_slot_exactly_fill_page at 0x754d4e58eeb0, file "tests/test_page.py", line 67>)
+               MAKE_FUNCTION
+               STORE_NAME               5 (test_record_and_slot_exactly_fill_page)
+
+  75           LOAD_CONST               3 (<code object test_empty_record_still_occupies_a_slot at 0x754d4e590ab0, file "tests/test_page.py", line 75>)
+               MAKE_FUNCTION
+               STORE_NAME               6 (test_empty_record_still_occupies_a_slot)
+
+  81           LOAD_CONST               4 (<code object test_one_byte_short_preserves_every_byte at 0x754d4e71fdd0, file "tests/test_page.py", line 81>)
+               MAKE_FUNCTION
+               STORE_NAME               7 (test_one_byte_short_preserves_every_byte)
+
+  90           LOAD_CONST               5 (<code object test_invalid_header_preserves_every_byte at 0x754d4e3cd6b0, file "tests/test_page.py", line 90>)
+               MAKE_FUNCTION
+               STORE_NAME               8 (test_invalid_header_preserves_every_byte)
+               LOAD_CONST               6 (())
+               STORE_NAME               9 (__static_attributes__)
+               LOAD_FAST_BORROW         0 (__classdict__)
+               STORE_NAME              10 (__classdictcell__)
+               LOAD_CONST               7 (None)
+               RETURN_VALUE
+
+Disassembly of <code object test_two_inserts_preserve_records_and_page_identity at 0x34e5ca30, file "tests/test_page.py", line 55>:
+ 55           RESUME                   0
+
+ 56           LOAD_GLOBAL              1 (empty_page + NULL)
+              LOAD_CONST               0 (513)
+              CALL                     1
+              STORE_FAST               1 (page)
+
+ 57           LOAD_CONST              11 (4294967297)
+              STORE_FAST               2 (lsn)
+
+ 58           LOAD_FAST_BORROW         2 (lsn)
+              LOAD_ATTR                3 (to_bytes + NULL|self)
+              LOAD_SMALL_INT           8
+              LOAD_CONST               1 ('little')
+              CALL                     2
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_CONST               2 (slice(4, 12, None))
+              STORE_SUBSCR
+
+ 60           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_GLOBAL              7 (insert_record + NULL)
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_CONST               3 (b'cat')
+              CALL                     2
+              LOAD_SMALL_INT           0
+              CALL                     2
+              POP_TOP
+
+ 61           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_GLOBAL              7 (insert_record + NULL)
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_CONST               4 (b'\x00\xff')
+              CALL                     2
+              LOAD_SMALL_INT           1
+              CALL                     2
+              POP_TOP
+
+ 62           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_GLOBAL              9 (read_page_header + NULL)
+              LOAD_FAST_BORROW         1 (page)
+              CALL                     1
+              LOAD_CONST               0 (513)
+              LOAD_FAST_BORROW         2 (lsn)
+              LOAD_CONST               5 (4091)
+              LOAD_SMALL_INT           2
+              BUILD_TUPLE              4
+              CALL                     2
+              POP_TOP
+
+ 64           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_CONST               6 (slice(16, 24, None))
+              BINARY_OP               26 ([])
+              LOAD_GLOBAL             10 (bytes)
+              LOAD_ATTR               13 (fromhex + NULL|self)
+              LOAD_CONST               7 ('fd 0f 03 00  fb 0f 02 00')
+              CALL                     1
+              CALL                     2
+              POP_TOP
+
+ 65           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_CONST               8 (slice(4091, None, None))
+              BINARY_OP               26 ([])
+              LOAD_CONST               9 (b'\x00\xffcat')
+              CALL                     2
+              POP_TOP
+              LOAD_CONST              10 (None)
+              RETURN_VALUE
+
+Disassembly of <code object test_record_and_slot_exactly_fill_page at 0x754d4e58eeb0, file "tests/test_page.py", line 67>:
+ 67           RESUME                   0
+
+ 68           LOAD_GLOBAL              1 (empty_page + NULL)
+              LOAD_SMALL_INT           7
+              CALL                     1
+              STORE_FAST               1 (page)
+
+ 69           LOAD_CONST               5 (b'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+              STORE_FAST               2 (payload)
+
+ 70           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                3 (assertEqual + NULL|self)
+              LOAD_GLOBAL              5 (insert_record + NULL)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 18 (page, payload)
+              CALL                     2
+              LOAD_SMALL_INT           0
+              CALL                     2
+              POP_TOP
+
+ 71           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                3 (assertEqual + NULL|self)
+              LOAD_GLOBAL              7 (read_page_header + NULL)
+              LOAD_FAST_BORROW         1 (page)
+              CALL                     1
+              LOAD_CONST               6 ((7, 0, 20, 1))
+              CALL                     2
+              POP_TOP
+
+ 72           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                3 (assertEqual + NULL|self)
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_CONST               1 (slice(16, 20, None))
+              BINARY_OP               26 ([])
+              LOAD_GLOBAL              8 (bytes)
+              LOAD_ATTR               11 (fromhex + NULL|self)
+              LOAD_CONST               2 ('14 00 ec 0f')
+              CALL                     1
+              CALL                     2
+              POP_TOP
+
+ 73           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                3 (assertEqual + NULL|self)
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_CONST               3 (slice(20, None, None))
+              BINARY_OP               26 ([])
+              LOAD_FAST_BORROW         2 (payload)
+              CALL                     2
+              POP_TOP
+              LOAD_CONST               4 (None)
+              RETURN_VALUE
+
+Disassembly of <code object test_empty_record_still_occupies_a_slot at 0x754d4e590ab0, file "tests/test_page.py", line 75>:
+ 75           RESUME                   0
+
+ 76           LOAD_GLOBAL              1 (empty_page + NULL)
+              LOAD_SMALL_INT           0
+              CALL                     1
+              STORE_FAST               1 (page)
+
+ 77           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                3 (assertEqual + NULL|self)
+              LOAD_GLOBAL              5 (insert_record + NULL)
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_CONST               1 (b'')
+              CALL                     2
+              LOAD_SMALL_INT           0
+              CALL                     2
+              POP_TOP
+
+ 78           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                3 (assertEqual + NULL|self)
+              LOAD_GLOBAL              7 (read_page_header + NULL)
+              LOAD_FAST_BORROW         1 (page)
+              CALL                     1
+              LOAD_CONST               5 ((0, 0, 4096, 1))
+              CALL                     2
+              POP_TOP
+
+ 79           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                3 (assertEqual + NULL|self)
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_CONST               2 (slice(16, 20, None))
+              BINARY_OP               26 ([])
+              LOAD_GLOBAL              8 (bytes)
+              LOAD_ATTR               11 (fromhex + NULL|self)
+              LOAD_CONST               3 ('00 10 00 00')
+              CALL                     1
+              CALL                     2
+              POP_TOP
+              LOAD_CONST               4 (None)
+              RETURN_VALUE
+
+Disassembly of <code object test_one_byte_short_preserves_every_byte at 0x754d4e71fdd0, file "tests/test_page.py", line 81>:
+  81           RESUME                   0
+
+  82           LOAD_GLOBAL              1 (empty_page + NULL)
+               LOAD_SMALL_INT           0
+               CALL                     1
+               STORE_FAST               1 (page)
+
+  83           LOAD_GLOBAL              3 (insert_record + NULL)
+               LOAD_FAST_BORROW         1 (page)
+               LOAD_CONST               1 (b'kept')
+               CALL                     2
+               POP_TOP
+
+  84           LOAD_GLOBAL              5 (bytes + NULL)
+               LOAD_FAST_BORROW         1 (page)
+               CALL                     1
+               STORE_FAST               2 (before)
+
+  86           LOAD_FAST_BORROW         0 (self)
+               LOAD_ATTR                7 (assertRaises + NULL|self)
+               LOAD_GLOBAL              8 (ValueError)
+               CALL                     1
+               COPY                     1
+               LOAD_SPECIAL             1 (__exit__)
+               SWAP                     2
+               SWAP                     3
+               LOAD_SPECIAL             0 (__enter__)
+               CALL                     0
+       L1:     POP_TOP
+
+  87           LOAD_GLOBAL              3 (insert_record + NULL)
+               LOAD_FAST_BORROW         1 (page)
+               LOAD_CONST               3 (b'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+               CALL                     2
+               POP_TOP
+
+  86   L2:     LOAD_CONST               2 (None)
+               LOAD_CONST               2 (None)
+               LOAD_CONST               2 (None)
+               CALL                     3
+               POP_TOP
+
+  88   L3:     LOAD_FAST_BORROW         0 (self)
+               LOAD_ATTR               11 (assertEqual + NULL|self)
+               LOAD_FAST_BORROW_LOAD_FAST_BORROW 18 (page, before)
+               CALL                     2
+               POP_TOP
+               LOAD_CONST               2 (None)
+               RETURN_VALUE
+
+  86   L4:     PUSH_EXC_INFO
+               WITH_EXCEPT_START
+               TO_BOOL
+               POP_JUMP_IF_TRUE         2 (to L5)
+               NOT_TAKEN
+               RERAISE                  2
+       L5:     POP_TOP
+       L6:     POP_EXCEPT
+               POP_TOP
+               POP_TOP
+               POP_TOP
+               JUMP_BACKWARD_NO_INTERRUPT 35 (to L3)
+
+  --   L7:     COPY                     3
+               POP_EXCEPT
+               RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L4 [2] lasti
+  L4 to L6 -> L7 [4] lasti
+
+Disassembly of <code object test_invalid_header_preserves_every_byte at 0x754d4e3cd6b0, file "tests/test_page.py", line 90>:
+  90           RESUME                   0
+
+  91           LOAD_GLOBAL              1 (empty_page + NULL)
+               LOAD_SMALL_INT           0
+               CALL                     1
+               STORE_FAST               1 (page)
+
+  92           LOAD_CONST               1 (4097)
+               LOAD_ATTR                3 (to_bytes + NULL|self)
+               LOAD_SMALL_INT           2
+               LOAD_CONST               2 ('little')
+               CALL                     2
+               LOAD_FAST_BORROW         1 (page)
+               LOAD_CONST               3 (slice(12, 14, None))
+               STORE_SUBSCR
+
+  93           LOAD_GLOBAL              5 (bytes + NULL)
+               LOAD_FAST_BORROW         1 (page)
+               CALL                     1
+               STORE_FAST               2 (before)
+
+  94           LOAD_FAST_BORROW         0 (self)
+               LOAD_ATTR                7 (assertRaises + NULL|self)
+               LOAD_GLOBAL              8 (ValueError)
+               CALL                     1
+               COPY                     1
+               LOAD_SPECIAL             1 (__exit__)
+               SWAP                     2
+               SWAP                     3
+               LOAD_SPECIAL             0 (__enter__)
+               CALL                     0
+       L1:     POP_TOP
+
+  95           LOAD_GLOBAL             11 (insert_record + NULL)
+               LOAD_FAST_BORROW         1 (page)
+               LOAD_CONST               4 (b'x')
+               CALL                     2
+               POP_TOP
+
+  94   L2:     LOAD_CONST               5 (None)
+               LOAD_CONST               5 (None)
+               LOAD_CONST               5 (None)
+               CALL                     3
+               POP_TOP
+
+  96   L3:     LOAD_FAST_BORROW         0 (self)
+               LOAD_ATTR               13 (assertEqual + NULL|self)
+               LOAD_FAST_BORROW_LOAD_FAST_BORROW 18 (page, before)
+               CALL                     2
+               POP_TOP
+               LOAD_CONST               5 (None)
+               RETURN_VALUE
+
+  94   L4:     PUSH_EXC_INFO
+               WITH_EXCEPT_START
+               TO_BOOL
+               POP_JUMP_IF_TRUE         2 (to L5)
+               NOT_TAKEN
+               RERAISE                  2
+       L5:     POP_TOP
+       L6:     POP_EXCEPT
+               POP_TOP
+               POP_TOP
+               POP_TOP
+               JUMP_BACKWARD_NO_INTERRUPT 35 (to L3)
+
+  --   L7:     COPY                     3
+               POP_EXCEPT
+               RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L4 [2] lasti
+  L4 to L6 -> L7 [4] lasti
+
+Disassembly of <code object ReadRecordTests at 0x754d4e546730, file "tests/test_page.py", line 99>:
+  --           MAKE_CELL                0 (__classdict__)
+
+  99           RESUME                   0
+               LOAD_NAME                0 (__name__)
+               STORE_NAME               1 (__module__)
+               LOAD_CONST               0 ('ReadRecordTests')
+               STORE_NAME               2 (__qualname__)
+               LOAD_SMALL_INT          99
+               STORE_NAME               3 (__firstlineno__)
+               LOAD_LOCALS
+               STORE_DEREF              0 (__classdict__)
+
+ 100           LOAD_CONST               1 (<code object test_returns_an_immutable_copy_for_each_slot at 0x34d8d660, file "tests/test_page.py", line 100>)
+               MAKE_FUNCTION
+               STORE_NAME               4 (test_returns_an_immutable_copy_for_each_slot)
+
+ 111           LOAD_CONST               2 (<code object test_rejects_absent_slots_and_corrupt_bounds at 0x34e80860, file "tests/test_page.py", line 111>)
+               MAKE_FUNCTION
+               STORE_NAME               5 (test_rejects_absent_slots_and_corrupt_bounds)
+               LOAD_CONST               3 (())
+               STORE_NAME               6 (__static_attributes__)
+               LOAD_FAST_BORROW         0 (__classdict__)
+               STORE_NAME               7 (__classdictcell__)
+               LOAD_CONST               4 (None)
+               RETURN_VALUE
+
+Disassembly of <code object test_returns_an_immutable_copy_for_each_slot at 0x34d8d660, file "tests/test_page.py", line 100>:
+100           RESUME                   0
+
+101           LOAD_GLOBAL              1 (empty_page + NULL)
+              LOAD_CONST               0 (513)
+              CALL                     1
+              STORE_FAST               1 (page)
+
+102           LOAD_CONST               6 ((b'', b'cat', b'\x00\xff'))
+              GET_ITER
+      L1:     FOR_ITER                14 (to L2)
+              STORE_FAST               2 (payload)
+
+103           LOAD_GLOBAL              3 (insert_record + NULL)
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 18 (page, payload)
+              CALL                     2
+              POP_TOP
+              JUMP_BACKWARD           16 (to L1)
+
+102   L2:     END_FOR
+              POP_ITER
+
+104           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_GLOBAL              7 (read_record + NULL)
+              LOAD_GLOBAL              9 (bytes + NULL)
+              LOAD_FAST_BORROW         1 (page)
+              CALL                     1
+              LOAD_SMALL_INT           0
+              CALL                     2
+              LOAD_CONST               1 (b'')
+              CALL                     2
+              POP_TOP
+
+105           LOAD_GLOBAL              7 (read_record + NULL)
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_SMALL_INT           1
+              CALL                     2
+              STORE_FAST               3 (saved)
+
+106           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR               11 (assertIsInstance + NULL|self)
+              LOAD_FAST_BORROW         3 (saved)
+              LOAD_GLOBAL              8 (bytes)
+              CALL                     2
+              POP_TOP
+
+107           LOAD_CONST               4 (b'dog')
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_CONST               7 (-3)
+              LOAD_CONST               5 (None)
+              STORE_SLICE
+
+108           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_FAST_BORROW         3 (saved)
+              LOAD_CONST               2 (b'cat')
+              CALL                     2
+              POP_TOP
+
+109           LOAD_FAST_BORROW         0 (self)
+              LOAD_ATTR                5 (assertEqual + NULL|self)
+              LOAD_GLOBAL              7 (read_record + NULL)
+              LOAD_FAST_BORROW         1 (page)
+              LOAD_SMALL_INT           2
+              CALL                     2
+              LOAD_CONST               3 (b'\x00\xff')
+              CALL                     2
+              POP_TOP
+              LOAD_CONST               5 (None)
+              RETURN_VALUE
+
+Disassembly of <code object test_rejects_absent_slots_and_corrupt_bounds at 0x34e80860, file "tests/test_page.py", line 111>:
+ 111            RESUME                   0
+
+ 112            LOAD_GLOBAL              1 (empty_page + NULL)
+                LOAD_SMALL_INT           0
+                CALL                     1
+                STORE_FAST               1 (page)
+
+ 113            LOAD_GLOBAL              3 (insert_record + NULL)
+                LOAD_FAST_BORROW         1 (page)
+                LOAD_CONST               1 (b'x')
+                CALL                     2
+                POP_TOP
+
+ 114            LOAD_CONST               8 ((-1, 1))
+                GET_ITER
+        L1:     FOR_ITER                87 (to L6)
+                STORE_FAST               2 (number)
+
+ 115            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                5 (subTest + NULL|self)
+                LOAD_FAST_BORROW         2 (number)
+                LOAD_CONST               2 (('number',))
+                CALL_KW                  1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L2:     POP_TOP
+                LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertRaises + NULL|self)
+                LOAD_GLOBAL              8 (IndexError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L3:     POP_TOP
+
+ 116            LOAD_GLOBAL             11 (read_record + NULL)
+                LOAD_FAST_BORROW_LOAD_FAST_BORROW 18 (page, number)
+                CALL                     2
+                POP_TOP
+
+ 115    L4:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+        L5:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+                JUMP_BACKWARD           89 (to L1)
+
+ 114    L6:     END_FOR
+                POP_ITER
+
+ 117            LOAD_CONST               9 (((4094, 1), (4095, 2), (4097, 0)))
+                GET_ITER
+        L7:     FOR_ITER               134 (to L12)
+                UNPACK_SEQUENCE          2
+                STORE_FAST_STORE_FAST   52 (offset, length)
+
+ 118            LOAD_FAST_BORROW         3 (offset)
+                LOAD_ATTR               13 (to_bytes + NULL|self)
+                LOAD_SMALL_INT           2
+                LOAD_CONST               4 ('little')
+                CALL                     2
+                LOAD_FAST_BORROW         4 (length)
+                LOAD_ATTR               13 (to_bytes + NULL|self)
+                LOAD_SMALL_INT           2
+                LOAD_CONST               4 ('little')
+                CALL                     2
+                BINARY_OP                0 (+)
+                LOAD_FAST_BORROW         1 (page)
+                LOAD_CONST               5 (slice(16, 20, None))
+                STORE_SUBSCR
+
+ 119            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                5 (subTest + NULL|self)
+                LOAD_FAST_BORROW         3 (offset)
+                LOAD_CONST               6 (('offset',))
+                CALL_KW                  1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L8:     POP_TOP
+                LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertRaises + NULL|self)
+                LOAD_GLOBAL             14 (ValueError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L9:     POP_TOP
+
+ 120            LOAD_GLOBAL             11 (read_record + NULL)
+                LOAD_FAST_BORROW         1 (page)
+                LOAD_SMALL_INT           0
+                CALL                     2
+                POP_TOP
+
+ 119   L10:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+       L11:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+                JUMP_BACKWARD          136 (to L7)
+
+ 117   L12:     END_FOR
+                POP_ITER
+
+ 121            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertRaises + NULL|self)
+                LOAD_GLOBAL             14 (ValueError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+       L13:     POP_TOP
+
+ 122            LOAD_GLOBAL             11 (read_record + NULL)
+                LOAD_FAST_BORROW         1 (page)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               7 (-1)
+                BINARY_SLICE
+                LOAD_SMALL_INT           0
+                CALL                     2
+                POP_TOP
+
+ 121   L14:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+                LOAD_CONST               3 (None)
+                RETURN_VALUE
+
+ 115   L15:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L16)
+                NOT_TAKEN
+                RERAISE                  2
+       L16:     POP_TOP
+       L17:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 223 (to L5)
+
+  --   L18:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+ 115   L19:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L20)
+                NOT_TAKEN
+                RERAISE                  2
+       L20:     POP_TOP
+       L21:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                EXTENDED_ARG             1
+                JUMP_BACKWARD          323 (to L1)
+
+  --   L22:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+ 119   L23:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L24)
+                NOT_TAKEN
+                RERAISE                  2
+       L24:     POP_TOP
+       L25:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 123 (to L11)
+
+  --   L26:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+ 119   L27:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L28)
+                NOT_TAKEN
+                RERAISE                  2
+       L28:     POP_TOP
+       L29:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                EXTENDED_ARG             1
+                JUMP_BACKWARD          270 (to L7)
+
+  --   L30:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+ 121   L31:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L32)
+                NOT_TAKEN
+                RERAISE                  2
+       L32:     POP_TOP
+       L33:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                LOAD_CONST               3 (None)
+                RETURN_VALUE
+
+  --   L34:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L2 to L3 -> L19 [3] lasti
+  L3 to L4 -> L15 [5] lasti
+  L4 to L5 -> L19 [3] lasti
+  L8 to L9 -> L27 [3] lasti
+  L9 to L10 -> L23 [5] lasti
+  L10 to L11 -> L27 [3] lasti
+  L13 to L14 -> L31 [2] lasti
+  L15 to L17 -> L18 [7] lasti
+  L17 to L19 -> L19 [3] lasti
+  L19 to L21 -> L22 [5] lasti
+  L23 to L25 -> L26 [7] lasti
+  L25 to L27 -> L27 [3] lasti
+  L27 to L29 -> L30 [5] lasti
+  L31 to L33 -> L34 [4] lasti
+  0           RESUME                   0
+
+  1           LOAD_SMALL_INT           0
+              LOAD_CONST               1 (None)
+              IMPORT_NAME              0 (fcntl)
+              STORE_NAME               0 (fcntl)
+
+  2           LOAD_SMALL_INT           0
+              LOAD_CONST               1 (None)
+              IMPORT_NAME              1 (os)
+              STORE_NAME               1 (os)
+
+  3           LOAD_SMALL_INT           0
+              LOAD_CONST               2 (('Path',))
+              IMPORT_NAME              2 (pathlib)
+              IMPORT_FROM              3 (Path)
+              STORE_NAME               3 (Path)
+              POP_TOP
+
+  4           LOAD_SMALL_INT           0
+              LOAD_CONST               3 (('TemporaryDirectory',))
+              IMPORT_NAME              4 (tempfile)
+              IMPORT_FROM              5 (TemporaryDirectory)
+              STORE_NAME               5 (TemporaryDirectory)
+              POP_TOP
+
+  5           LOAD_SMALL_INT           0
+              LOAD_CONST               1 (None)
+              IMPORT_NAME              6 (unittest)
+              STORE_NAME               6 (unittest)
+
+  6           LOAD_SMALL_INT           0
+              LOAD_CONST               4 (('patch',))
+              IMPORT_NAME              7 (unittest.mock)
+              IMPORT_FROM              8 (patch)
+              STORE_NAME               8 (patch)
+              POP_TOP
+
+  8           LOAD_SMALL_INT           0
+              LOAD_CONST               5 (('empty_page',))
+              IMPORT_NAME              9 (pydb_vm.io_layer.page)
+              IMPORT_FROM             10 (empty_page)
+              STORE_NAME              10 (empty_page)
+              POP_TOP
+
+  9           LOAD_SMALL_INT           0
+              LOAD_CONST               6 (('allocate_page', 'open_page_file', 'page_count', 'read_page', 'write_page'))
+              IMPORT_NAME             11 (pydb_vm.io_layer.pager)
+              IMPORT_FROM             12 (allocate_page)
+              STORE_NAME              12 (allocate_page)
+              IMPORT_FROM             13 (open_page_file)
+              STORE_NAME              13 (open_page_file)
+              IMPORT_FROM             14 (page_count)
+              STORE_NAME              14 (page_count)
+              IMPORT_FROM             15 (read_page)
+              STORE_NAME              15 (read_page)
+              IMPORT_FROM             16 (write_page)
+              STORE_NAME              16 (write_page)
+              POP_TOP
+
+ 12           LOAD_BUILD_CLASS
+              PUSH_NULL
+              LOAD_CONST               7 (<code object PageFileTests at 0x7a3b7b90c470, file "tests/test_page_file.py", line 12>)
+              MAKE_FUNCTION
+              LOAD_CONST               8 ('PageFileTests')
+              LOAD_NAME                6 (unittest)
+              LOAD_ATTR               34 (TestCase)
+              CALL                     3
+              STORE_NAME              18 (PageFileTests)
+              LOAD_CONST               1 (None)
+              RETURN_VALUE
+
+Disassembly of <code object PageFileTests at 0x7a3b7b90c470, file "tests/test_page_file.py", line 12>:
+  --           MAKE_CELL                0 (__classdict__)
+
+  12           RESUME                   0
+               LOAD_NAME                0 (__name__)
+               STORE_NAME               1 (__module__)
+               LOAD_CONST               0 ('PageFileTests')
+               STORE_NAME               2 (__qualname__)
+               LOAD_SMALL_INT          12
+               STORE_NAME               3 (__firstlineno__)
+               LOAD_LOCALS
+               STORE_DEREF              0 (__classdict__)
+
+  13           LOAD_CONST               1 (<code object test_writer_excludes_writers_and_allows_readers at 0x26212150, file "tests/test_page_file.py", line 13>)
+               MAKE_FUNCTION
+               STORE_NAME               4 (test_writer_excludes_writers_and_allows_readers)
+
+  28           LOAD_CONST               2 (<code object test_allocate_after_reopen_and_reject_torn_tail at 0x2620bdf0, file "tests/test_page_file.py", line 28>)
+               MAKE_FUNCTION
+               STORE_NAME               5 (test_allocate_after_reopen_and_reject_torn_tail)
+
+  42           LOAD_CONST               3 (<code object test_partial_append_is_rolled_back at 0x262001a0, file "tests/test_page_file.py", line 42>)
+               MAKE_FUNCTION
+               STORE_NAME               6 (test_partial_append_is_rolled_back)
+               LOAD_CONST               4 (())
+               STORE_NAME               7 (__static_attributes__)
+               LOAD_FAST_BORROW         0 (__classdict__)
+               STORE_NAME               8 (__classdictcell__)
+               LOAD_CONST               5 (None)
+               RETURN_VALUE
+
+Disassembly of <code object test_writer_excludes_writers_and_allows_readers at 0x26212150, file "tests/test_page_file.py", line 13>:
+  13            RESUME                   0
+
+  14            LOAD_GLOBAL              1 (TemporaryDirectory + NULL)
+                CALL                     0
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L1:     STORE_FAST               1 (directory)
+
+  15            LOAD_GLOBAL              3 (Path + NULL)
+                LOAD_FAST_BORROW         1 (directory)
+                CALL                     1
+                LOAD_CONST               0 ('database')
+                BINARY_OP               11 (/)
+                STORE_FAST               2 (path)
+
+  16            LOAD_GLOBAL              5 (empty_page + NULL)
+                LOAD_SMALL_INT           0
+                CALL                     1
+                STORE_FAST               3 (page)
+
+  17            LOAD_GLOBAL              7 (open_page_file + NULL)
+                LOAD_FAST_BORROW         2 (path)
+                LOAD_CONST               1 (True)
+                LOAD_CONST               2 (('writable',))
+                CALL_KW                  2
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L2:     STORE_FAST               4 (writer)
+
+  18            LOAD_GLOBAL              9 (write_page + NULL)
+                LOAD_FAST_BORROW         4 (writer)
+                LOAD_SMALL_INT           0
+                LOAD_FAST_BORROW         3 (page)
+                CALL                     3
+                POP_TOP
+
+  19            LOAD_GLOBAL              7 (open_page_file + NULL)
+                LOAD_FAST_BORROW         2 (path)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L3:     STORE_FAST               5 (reader)
+
+  20            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR               11 (assertEqual + NULL|self)
+                LOAD_GLOBAL             13 (read_page + NULL)
+                LOAD_FAST_BORROW         5 (reader)
+                LOAD_SMALL_INT           0
+                CALL                     2
+                LOAD_FAST_BORROW         3 (page)
+                CALL                     2
+                POP_TOP
+
+  21            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR               15 (assertRaises + NULL|self)
+                LOAD_GLOBAL             16 (BlockingIOError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L4:     POP_TOP
+
+  22            LOAD_GLOBAL             18 (fcntl)
+                LOAD_ATTR               20 (flock)
+                PUSH_NULL
+                LOAD_FAST_BORROW         5 (reader)
+                LOAD_GLOBAL             18 (fcntl)
+                LOAD_ATTR               22 (LOCK_EX)
+                LOAD_GLOBAL             18 (fcntl)
+                LOAD_ATTR               24 (LOCK_NB)
+                BINARY_OP                7 (|)
+                CALL                     2
+                POP_TOP
+
+  21    L5:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+
+  19    L6:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+
+  17    L7:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+
+  23    L8:     LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR               15 (assertRaises + NULL|self)
+                LOAD_GLOBAL             26 (OSError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L9:     POP_TOP
+
+  24            LOAD_GLOBAL             28 (os)
+                LOAD_ATTR               30 (fstat)
+                PUSH_NULL
+                LOAD_FAST_CHECK          4 (writer)
+                CALL                     1
+                POP_TOP
+
+  23   L10:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+
+  25   L11:     LOAD_GLOBAL              7 (open_page_file + NULL)
+                LOAD_FAST_BORROW         2 (path)
+                LOAD_CONST               1 (True)
+                LOAD_CONST               2 (('writable',))
+                CALL_KW                  2
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+       L12:     STORE_FAST               6 (reopened)
+
+  26            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR               11 (assertEqual + NULL|self)
+                LOAD_GLOBAL             13 (read_page + NULL)
+                LOAD_FAST_BORROW         6 (reopened)
+                LOAD_SMALL_INT           0
+                CALL                     2
+                LOAD_FAST_BORROW         3 (page)
+                CALL                     2
+                POP_TOP
+
+  25   L13:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+
+  14   L14:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+                LOAD_CONST               3 (None)
+                RETURN_VALUE
+
+  21   L15:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L16)
+                NOT_TAKEN
+                RERAISE                  2
+       L16:     POP_TOP
+       L17:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 160 (to L6)
+
+  --   L18:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  19   L19:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L20)
+                NOT_TAKEN
+                RERAISE                  2
+       L20:     POP_TOP
+       L21:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 171 (to L7)
+
+  --   L22:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  17   L23:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L24)
+                NOT_TAKEN
+                RERAISE                  2
+       L24:     POP_TOP
+       L25:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 182 (to L8)
+
+  --   L26:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  23   L27:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L28)
+                NOT_TAKEN
+                RERAISE                  2
+       L28:     POP_TOP
+       L29:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 141 (to L11)
+
+  --   L30:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  25   L31:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L32)
+                NOT_TAKEN
+                RERAISE                  2
+       L32:     POP_TOP
+       L33:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 102 (to L14)
+
+  --   L34:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  14   L35:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L36)
+                NOT_TAKEN
+                RERAISE                  2
+       L36:     POP_TOP
+       L37:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                LOAD_CONST               3 (None)
+                RETURN_VALUE
+
+  --   L38:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L35 [2] lasti
+  L2 to L3 -> L23 [4] lasti
+  L3 to L4 -> L19 [6] lasti
+  L4 to L5 -> L15 [8] lasti
+  L5 to L6 -> L19 [6] lasti
+  L6 to L7 -> L23 [4] lasti
+  L7 to L9 -> L35 [2] lasti
+  L9 to L10 -> L27 [4] lasti
+  L10 to L12 -> L35 [2] lasti
+  L12 to L13 -> L31 [4] lasti
+  L13 to L14 -> L35 [2] lasti
+  L15 to L17 -> L18 [10] lasti
+  L17 to L19 -> L19 [6] lasti
+  L19 to L21 -> L22 [8] lasti
+  L21 to L23 -> L23 [4] lasti
+  L23 to L25 -> L26 [6] lasti
+  L25 to L27 -> L35 [2] lasti
+  L27 to L29 -> L30 [6] lasti
+  L29 to L31 -> L35 [2] lasti
+  L31 to L33 -> L34 [6] lasti
+  L33 to L35 -> L35 [2] lasti
+  L35 to L37 -> L38 [4] lasti
+
+Disassembly of <code object test_allocate_after_reopen_and_reject_torn_tail at 0x2620bdf0, file "tests/test_page_file.py", line 28>:
+  28            RESUME                   0
+
+  29            LOAD_GLOBAL              1 (TemporaryDirectory + NULL)
+                CALL                     0
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L1:     STORE_FAST               1 (directory)
+
+  30            LOAD_GLOBAL              3 (Path + NULL)
+                LOAD_FAST_BORROW         1 (directory)
+                CALL                     1
+                LOAD_CONST               0 ('database')
+                BINARY_OP               11 (/)
+                STORE_FAST               2 (path)
+
+  31            LOAD_CONST               7 ((0, 1))
+                GET_ITER
+        L2:     FOR_ITER                96 (to L5)
+                STORE_FAST               3 (page_id)
+
+  32            LOAD_GLOBAL              5 (open_page_file + NULL)
+                LOAD_FAST_BORROW         2 (path)
+                LOAD_CONST               1 (True)
+                LOAD_CONST               2 (('writable',))
+                CALL_KW                  2
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L3:     STORE_FAST               4 (fd)
+
+  33            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL              9 (allocate_page + NULL)
+                LOAD_FAST_BORROW         4 (fd)
+                CALL                     1
+                LOAD_FAST_BORROW         3 (page_id)
+                CALL                     2
+                POP_TOP
+
+  34            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL             11 (read_page + NULL)
+                LOAD_FAST_BORROW_LOAD_FAST_BORROW 67 (fd, page_id)
+                CALL                     2
+                LOAD_GLOBAL             13 (empty_page + NULL)
+                LOAD_FAST_BORROW         3 (page_id)
+                CALL                     1
+                CALL                     2
+                POP_TOP
+
+  32    L4:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+                JUMP_BACKWARD           98 (to L2)
+
+  31    L5:     END_FOR
+                POP_ITER
+
+  35            LOAD_GLOBAL              5 (open_page_file + NULL)
+                LOAD_FAST_BORROW         2 (path)
+                LOAD_CONST               1 (True)
+                LOAD_CONST               2 (('writable',))
+                CALL_KW                  2
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L6:     STORE_FAST               4 (fd)
+
+  36            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL             15 (page_count + NULL)
+                LOAD_FAST_BORROW         4 (fd)
+                CALL                     1
+                LOAD_SMALL_INT           2
+                CALL                     2
+                POP_TOP
+
+  37            LOAD_GLOBAL             16 (os)
+                LOAD_ATTR               18 (pwrite)
+                PUSH_NULL
+                LOAD_FAST_BORROW         4 (fd)
+                LOAD_CONST               4 (b'x')
+                LOAD_CONST               5 (8192)
+                CALL                     3
+                POP_TOP
+
+  38            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR               21 (assertRaises + NULL|self)
+                LOAD_GLOBAL             22 (ValueError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L7:     POP_TOP
+
+  39            LOAD_GLOBAL              9 (allocate_page + NULL)
+                LOAD_FAST_BORROW         4 (fd)
+                CALL                     1
+                POP_TOP
+
+  38    L8:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+
+  40    L9:     LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL             16 (os)
+                LOAD_ATTR               24 (fstat)
+                PUSH_NULL
+                LOAD_FAST_BORROW         4 (fd)
+                CALL                     1
+                LOAD_ATTR               26 (st_size)
+                LOAD_CONST               6 (8193)
+                CALL                     2
+                POP_TOP
+
+  35   L10:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+
+  29   L11:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+                LOAD_CONST               3 (None)
+                RETURN_VALUE
+
+  32   L12:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L13)
+                NOT_TAKEN
+                RERAISE                  2
+       L13:     POP_TOP
+       L14:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                EXTENDED_ARG             1
+                JUMP_BACKWARD          306 (to L2)
+
+  --   L15:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  38   L16:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L17)
+                NOT_TAKEN
+                RERAISE                  2
+       L17:     POP_TOP
+       L18:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 103 (to L9)
+
+  --   L19:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  35   L20:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L21)
+                NOT_TAKEN
+                RERAISE                  2
+       L21:     POP_TOP
+       L22:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 66 (to L11)
+
+  --   L23:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  29   L24:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L25)
+                NOT_TAKEN
+                RERAISE                  2
+       L25:     POP_TOP
+       L26:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                LOAD_CONST               3 (None)
+                RETURN_VALUE
+
+  --   L27:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L1 to L3 -> L24 [2] lasti
+  L3 to L4 -> L12 [5] lasti
+  L4 to L6 -> L24 [2] lasti
+  L6 to L7 -> L20 [4] lasti
+  L7 to L8 -> L16 [6] lasti
+  L8 to L10 -> L20 [4] lasti
+  L10 to L11 -> L24 [2] lasti
+  L12 to L14 -> L15 [7] lasti
+  L14 to L16 -> L24 [2] lasti
+  L16 to L18 -> L19 [8] lasti
+  L18 to L20 -> L20 [4] lasti
+  L20 to L22 -> L23 [6] lasti
+  L22 to L24 -> L24 [2] lasti
+  L24 to L26 -> L27 [4] lasti
+
+Disassembly of <code object test_partial_append_is_rolled_back at 0x262001a0, file "tests/test_page_file.py", line 42>:
+  42            RESUME                   0
+
+  43            LOAD_GLOBAL              1 (TemporaryDirectory + NULL)
+                CALL                     0
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L1:     STORE_FAST               1 (directory)
+
+  44            LOAD_GLOBAL              3 (open_page_file + NULL)
+                LOAD_GLOBAL              5 (Path + NULL)
+                LOAD_FAST_BORROW         1 (directory)
+                CALL                     1
+                LOAD_CONST               0 ('db')
+                BINARY_OP               11 (/)
+                LOAD_CONST               1 (True)
+                LOAD_CONST               2 (('writable',))
+                CALL_KW                  2
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L2:     STORE_FAST               2 (fd)
+
+  45            LOAD_GLOBAL              7 (allocate_page + NULL)
+                LOAD_FAST_BORROW         2 (fd)
+                CALL                     1
+                POP_TOP
+
+  46            LOAD_CONST               3 (<code object fail_after_prefix at 0x7a3b7b8a5f70, file "tests/test_page_file.py", line 46>)
+                MAKE_FUNCTION
+                STORE_FAST               3 (fail_after_prefix)
+
+  49            LOAD_GLOBAL              9 (patch + NULL)
+                LOAD_CONST               4 ('pydb_vm.io_layer.pager.write_page')
+                LOAD_FAST_BORROW         3 (fail_after_prefix)
+                CALL                     2
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L3:     POP_TOP
+
+  50            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR               11 (assertRaises + NULL|self)
+                LOAD_GLOBAL             12 (OSError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L4:     POP_TOP
+
+  51            LOAD_GLOBAL              7 (allocate_page + NULL)
+                LOAD_FAST_BORROW         2 (fd)
+                CALL                     1
+                POP_TOP
+
+  50    L5:     LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                CALL                     3
+                POP_TOP
+
+  49    L6:     LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                CALL                     3
+                POP_TOP
+
+  52    L7:     LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR               15 (assertEqual + NULL|self)
+                LOAD_GLOBAL             17 (page_count + NULL)
+                LOAD_FAST_BORROW         2 (fd)
+                CALL                     1
+                LOAD_SMALL_INT           1
+                CALL                     2
+                POP_TOP
+
+  53            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR               15 (assertEqual + NULL|self)
+                LOAD_GLOBAL             19 (read_page + NULL)
+                LOAD_FAST_BORROW         2 (fd)
+                LOAD_SMALL_INT           0
+                CALL                     2
+                LOAD_GLOBAL             21 (empty_page + NULL)
+                LOAD_SMALL_INT           0
+                CALL                     1
+                CALL                     2
+                POP_TOP
+
+  44    L8:     LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                CALL                     3
+                POP_TOP
+
+  43    L9:     LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                LOAD_CONST               5 (None)
+                CALL                     3
+                POP_TOP
+                LOAD_CONST               5 (None)
+                RETURN_VALUE
+
+  50   L10:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L11)
+                NOT_TAKEN
+                RERAISE                  2
+       L11:     POP_TOP
+       L12:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 106 (to L6)
+
+  --   L13:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  49   L14:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L15)
+                NOT_TAKEN
+                RERAISE                  2
+       L15:     POP_TOP
+       L16:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 117 (to L7)
+
+  --   L17:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  44   L18:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L19)
+                NOT_TAKEN
+                RERAISE                  2
+       L19:     POP_TOP
+       L20:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 64 (to L9)
+
+  --   L21:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  43   L22:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L23)
+                NOT_TAKEN
+                RERAISE                  2
+       L23:     POP_TOP
+       L24:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                LOAD_CONST               5 (None)
+                RETURN_VALUE
+
+  --   L25:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L22 [2] lasti
+  L2 to L3 -> L18 [4] lasti
+  L3 to L4 -> L14 [6] lasti
+  L4 to L5 -> L10 [8] lasti
+  L5 to L6 -> L14 [6] lasti
+  L6 to L8 -> L18 [4] lasti
+  L8 to L9 -> L22 [2] lasti
+  L10 to L12 -> L13 [10] lasti
+  L12 to L14 -> L14 [6] lasti
+  L14 to L16 -> L17 [8] lasti
+  L16 to L18 -> L18 [4] lasti
+  L18 to L20 -> L21 [6] lasti
+  L20 to L22 -> L22 [2] lasti
+  L22 to L24 -> L25 [4] lasti
+
+Disassembly of <code object fail_after_prefix at 0x7a3b7b8a5f70, file "tests/test_page_file.py", line 46>:
+ 46           RESUME                   0
+
+ 47           LOAD_GLOBAL              0 (os)
+              LOAD_ATTR                2 (pwrite)
+              PUSH_NULL
+              LOAD_FAST_BORROW_LOAD_FAST_BORROW 2 (target, page)
+              LOAD_CONST               0 (slice(None, 64, None))
+              BINARY_OP               26 ([])
+              LOAD_FAST_BORROW         1 (page_id)
+              LOAD_CONST               1 (4096)
+              BINARY_OP                5 (*)
+              CALL                     3
+              POP_TOP
+
+ 48           LOAD_GLOBAL              5 (OSError + NULL)
+              LOAD_CONST               2 ('simulated write failure')
+              CALL                     1
+              RAISE_VARARGS            1
+  0           RESUME                   0
+
+  1           LOAD_SMALL_INT           0
+              LOAD_CONST               1 (None)
+              IMPORT_NAME              0 (os)
+              STORE_NAME               0 (os)
+
+  2           LOAD_SMALL_INT           0
+              LOAD_CONST               2 (('TemporaryFile',))
+              IMPORT_NAME              1 (tempfile)
+              IMPORT_FROM              2 (TemporaryFile)
+              STORE_NAME               2 (TemporaryFile)
+              POP_TOP
+
+  3           LOAD_SMALL_INT           0
+              LOAD_CONST               1 (None)
+              IMPORT_NAME              3 (unittest)
+              STORE_NAME               3 (unittest)
+
+  4           LOAD_SMALL_INT           0
+              LOAD_CONST               3 (('call', 'patch'))
+              IMPORT_NAME              4 (unittest.mock)
+              IMPORT_FROM              5 (call)
+              STORE_NAME               5 (call)
+              IMPORT_FROM              6 (patch)
+              STORE_NAME               6 (patch)
+              POP_TOP
+
+  6           LOAD_SMALL_INT           0
+              LOAD_CONST               4 (('read_page', 'write_page'))
+              IMPORT_NAME              7 (pydb_vm.io_layer.pager)
+              IMPORT_FROM              8 (read_page)
+              STORE_NAME               8 (read_page)
+              IMPORT_FROM              9 (write_page)
+              STORE_NAME               9 (write_page)
+              POP_TOP
+
+  9           LOAD_BUILD_CLASS
+              PUSH_NULL
+              LOAD_CONST               5 (<code object PagerTests at 0x7d49a810c470, file "tests/test_pager.py", line 9>)
+              MAKE_FUNCTION
+              LOAD_CONST               6 ('PagerTests')
+              LOAD_NAME                3 (unittest)
+              LOAD_ATTR               20 (TestCase)
+              CALL                     3
+              STORE_NAME              11 (PagerTests)
+              LOAD_CONST               1 (None)
+              RETURN_VALUE
+
+Disassembly of <code object PagerTests at 0x7d49a810c470, file "tests/test_pager.py", line 9>:
+  --           MAKE_CELL                0 (__classdict__)
+
+   9           RESUME                   0
+               LOAD_NAME                0 (__name__)
+               STORE_NAME               1 (__module__)
+               LOAD_CONST               0 ('PagerTests')
+               STORE_NAME               2 (__qualname__)
+               LOAD_SMALL_INT           9
+               STORE_NAME               3 (__firstlineno__)
+               LOAD_LOCALS
+               STORE_DEREF              0 (__classdict__)
+
+  10           LOAD_CONST               1 (<code object test_positional_read_and_truncation at 0x3826bd30, file "tests/test_pager.py", line 10>)
+               MAKE_FUNCTION
+               STORE_NAME               4 (test_positional_read_and_truncation)
+
+  19           LOAD_CONST               2 (<code object test_interrupted_and_short_read at 0x382c6730, file "tests/test_pager.py", line 19>)
+               MAKE_FUNCTION
+               STORE_NAME               5 (test_interrupted_and_short_read)
+
+  25           LOAD_CONST               3 (<code object test_positional_write_preserves_neighbors at 0x383153e0, file "tests/test_pager.py", line 25>)
+               MAKE_FUNCTION
+               STORE_NAME               6 (test_positional_write_preserves_neighbors)
+
+  34           LOAD_CONST               4 (<code object test_interrupted_and_short_write at 0x38306ef0, file "tests/test_pager.py", line 34>)
+               MAKE_FUNCTION
+               STORE_NAME               7 (test_interrupted_and_short_write)
+
+  40           LOAD_CONST               5 (<code object test_write_rejects_wrong_size_or_no_progress at 0x38320320, file "tests/test_pager.py", line 40>)
+               MAKE_FUNCTION
+               STORE_NAME               8 (test_write_rejects_wrong_size_or_no_progress)
+               LOAD_CONST               6 (())
+               STORE_NAME               9 (__static_attributes__)
+               LOAD_FAST_BORROW         0 (__classdict__)
+               STORE_NAME              10 (__classdictcell__)
+               LOAD_CONST               7 (None)
+               RETURN_VALUE
+
+Disassembly of <code object test_positional_read_and_truncation at 0x3826bd30, file "tests/test_pager.py", line 10>:
+  10            RESUME                   0
+
+  11            LOAD_GLOBAL              1 (TemporaryFile + NULL)
+                CALL                     0
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L1:     STORE_FAST               1 (stream)
+
+  12            LOAD_FAST_BORROW         1 (stream)
+                LOAD_ATTR                3 (write + NULL|self)
+                LOAD_CONST               3 (b'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbx')
+                CALL                     1
+                POP_TOP
+
+  13            LOAD_FAST_BORROW         1 (stream)
+                LOAD_ATTR                5 (seek + NULL|self)
+                LOAD_SMALL_INT          17
+                CALL                     1
+                POP_TOP
+
+  14            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL              9 (read_page + NULL)
+                LOAD_FAST_BORROW         1 (stream)
+                LOAD_ATTR               11 (fileno + NULL|self)
+                CALL                     0
+                LOAD_SMALL_INT           1
+                CALL                     2
+                LOAD_GLOBAL             13 (bytearray + NULL)
+                LOAD_CONST               2 (b'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb')
+                CALL                     1
+                CALL                     2
+                POP_TOP
+
+  15            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                7 (assertEqual + NULL|self)
+                LOAD_GLOBAL             14 (os)
+                LOAD_ATTR               16 (lseek)
+                PUSH_NULL
+                LOAD_FAST_BORROW         1 (stream)
+                LOAD_ATTR               11 (fileno + NULL|self)
+                CALL                     0
+                LOAD_SMALL_INT           0
+                LOAD_GLOBAL             14 (os)
+                LOAD_ATTR               18 (SEEK_CUR)
+                CALL                     3
+                LOAD_SMALL_INT          17
+                CALL                     2
+                POP_TOP
+
+  16            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR               21 (assertRaises + NULL|self)
+                LOAD_GLOBAL             22 (EOFError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L2:     POP_TOP
+
+  17            LOAD_GLOBAL              9 (read_page + NULL)
+                LOAD_FAST_BORROW         1 (stream)
+                LOAD_ATTR               11 (fileno + NULL|self)
+                CALL                     0
+                LOAD_SMALL_INT           2
+                CALL                     2
+                POP_TOP
+
+  16    L3:     LOAD_CONST               1 (None)
+                LOAD_CONST               1 (None)
+                LOAD_CONST               1 (None)
+                CALL                     3
+                POP_TOP
+
+  11    L4:     LOAD_CONST               1 (None)
+                LOAD_CONST               1 (None)
+                LOAD_CONST               1 (None)
+                CALL                     3
+                POP_TOP
+                LOAD_CONST               1 (None)
+                RETURN_VALUE
+
+  16    L5:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L6)
+                NOT_TAKEN
+                RERAISE                  2
+        L6:     POP_TOP
+        L7:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 26 (to L4)
+
+  --    L8:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  11    L9:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L10)
+                NOT_TAKEN
+                RERAISE                  2
+       L10:     POP_TOP
+       L11:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                LOAD_CONST               1 (None)
+                RETURN_VALUE
+
+  --   L12:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L9 [2] lasti
+  L2 to L3 -> L5 [4] lasti
+  L3 to L4 -> L9 [2] lasti
+  L5 to L7 -> L8 [6] lasti
+  L7 to L9 -> L9 [2] lasti
+  L9 to L11 -> L12 [4] lasti
+
+Disassembly of <code object test_interrupted_and_short_read at 0x382c6730, file "tests/test_pager.py", line 19>:
+  19           RESUME                   0
+
+  20           LOAD_GLOBAL              1 (InterruptedError + NULL)
+               CALL                     0
+               LOAD_CONST               0 (b'abc')
+               LOAD_GLOBAL              3 (bytes + NULL)
+               LOAD_CONST               1 (4093)
+               CALL                     1
+               BUILD_LIST               3
+               STORE_FAST               1 (replies)
+
+  21           LOAD_GLOBAL              5 (patch + NULL)
+               LOAD_CONST               2 ('os.pread')
+               LOAD_FAST_BORROW         1 (replies)
+               LOAD_CONST               3 (('side_effect',))
+               CALL_KW                  2
+               COPY                     1
+               LOAD_SPECIAL             1 (__exit__)
+               SWAP                     2
+               SWAP                     3
+               LOAD_SPECIAL             0 (__enter__)
+               CALL                     0
+       L1:     STORE_FAST               2 (pread)
+
+  22           LOAD_FAST_BORROW         0 (self)
+               LOAD_ATTR                7 (assertEqual + NULL|self)
+               LOAD_GLOBAL              9 (read_page + NULL)
+               LOAD_SMALL_INT           5
+               LOAD_SMALL_INT           2
+               CALL                     2
+               LOAD_CONST               0 (b'abc')
+               LOAD_GLOBAL              3 (bytes + NULL)
+               LOAD_CONST               1 (4093)
+               CALL                     1
+               BINARY_OP                0 (+)
+               CALL                     2
+               POP_TOP
+
+  21   L2:     LOAD_CONST               4 (None)
+               LOAD_CONST               4 (None)
+               LOAD_CONST               4 (None)
+               CALL                     3
+               POP_TOP
+
+  23   L3:     LOAD_FAST_BORROW         0 (self)
+               LOAD_ATTR                7 (assertEqual + NULL|self)
+               LOAD_FAST_CHECK          2 (pread)
+               LOAD_ATTR               10 (call_args_list)
+               LOAD_GLOBAL             13 (call + NULL)
+               LOAD_SMALL_INT           5
+               LOAD_CONST               5 (4096)
+               LOAD_CONST               6 (8192)
+               CALL                     3
+               BUILD_LIST               1
+               LOAD_SMALL_INT           2
+               BINARY_OP                5 (*)
+               LOAD_GLOBAL             13 (call + NULL)
+               LOAD_SMALL_INT           5
+               LOAD_CONST               1 (4093)
+               LOAD_CONST               7 (8195)
+               CALL                     3
+               BUILD_LIST               1
+               BINARY_OP                0 (+)
+               CALL                     2
+               POP_TOP
+               LOAD_CONST               4 (None)
+               RETURN_VALUE
+
+  21   L4:     PUSH_EXC_INFO
+               WITH_EXCEPT_START
+               TO_BOOL
+               POP_JUMP_IF_TRUE         2 (to L5)
+               NOT_TAKEN
+               RERAISE                  2
+       L5:     POP_TOP
+       L6:     POP_EXCEPT
+               POP_TOP
+               POP_TOP
+               POP_TOP
+               JUMP_BACKWARD_NO_INTERRUPT 84 (to L3)
+
+  --   L7:     COPY                     3
+               POP_EXCEPT
+               RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L4 [2] lasti
+  L4 to L6 -> L7 [4] lasti
+
+Disassembly of <code object test_positional_write_preserves_neighbors at 0x383153e0, file "tests/test_pager.py", line 25>:
+  25           RESUME                   0
+
+  26           LOAD_GLOBAL              1 (TemporaryFile + NULL)
+               CALL                     0
+               COPY                     1
+               LOAD_SPECIAL             1 (__exit__)
+               SWAP                     2
+               SWAP                     3
+               LOAD_SPECIAL             0 (__enter__)
+               CALL                     0
+       L1:     STORE_FAST               1 (stream)
+
+  27           LOAD_FAST_BORROW         1 (stream)
+               LOAD_ATTR                3 (write + NULL|self)
+               LOAD_CONST               0 (b'a')
+               LOAD_CONST               1 (12288)
+               BINARY_OP                5 (*)
+               CALL                     1
+               POP_TOP
+
+  28           LOAD_FAST_BORROW         1 (stream)
+               LOAD_ATTR                5 (seek + NULL|self)
+               LOAD_SMALL_INT          17
+               CALL                     1
+               POP_TOP
+
+  29           LOAD_GLOBAL              7 (write_page + NULL)
+               LOAD_FAST_BORROW         1 (stream)
+               LOAD_ATTR                9 (fileno + NULL|self)
+               CALL                     0
+               LOAD_SMALL_INT           1
+               LOAD_GLOBAL             11 (bytearray + NULL)
+               LOAD_CONST               3 (b'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb')
+               CALL                     1
+               CALL                     3
+               POP_TOP
+
+  30           LOAD_FAST_BORROW         0 (self)
+               LOAD_ATTR               13 (assertEqual + NULL|self)
+               LOAD_GLOBAL             14 (os)
+               LOAD_ATTR               16 (lseek)
+               PUSH_NULL
+               LOAD_FAST_BORROW         1 (stream)
+               LOAD_ATTR                9 (fileno + NULL|self)
+               CALL                     0
+               LOAD_SMALL_INT           0
+               LOAD_GLOBAL             14 (os)
+               LOAD_ATTR               18 (SEEK_CUR)
+               CALL                     3
+               LOAD_SMALL_INT          17
+               CALL                     2
+               POP_TOP
+
+  31           LOAD_FAST_BORROW         1 (stream)
+               LOAD_ATTR                5 (seek + NULL|self)
+               LOAD_SMALL_INT           0
+               CALL                     1
+               POP_TOP
+
+  32           LOAD_FAST_BORROW         0 (self)
+               LOAD_ATTR               13 (assertEqual + NULL|self)
+               LOAD_FAST_BORROW         1 (stream)
+               LOAD_ATTR               21 (read + NULL|self)
+               CALL                     0
+               LOAD_CONST               4 (b'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+               CALL                     2
+               POP_TOP
+
+  26   L2:     LOAD_CONST               2 (None)
+               LOAD_CONST               2 (None)
+               LOAD_CONST               2 (None)
+               CALL                     3
+               POP_TOP
+               LOAD_CONST               2 (None)
+               RETURN_VALUE
+       L3:     PUSH_EXC_INFO
+               WITH_EXCEPT_START
+               TO_BOOL
+               POP_JUMP_IF_TRUE         2 (to L4)
+               NOT_TAKEN
+               RERAISE                  2
+       L4:     POP_TOP
+       L5:     POP_EXCEPT
+               POP_TOP
+               POP_TOP
+               POP_TOP
+               LOAD_CONST               2 (None)
+               RETURN_VALUE
+
+  --   L6:     COPY                     3
+               POP_EXCEPT
+               RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L3 [2] lasti
+  L3 to L5 -> L6 [4] lasti
+
+Disassembly of <code object test_interrupted_and_short_write at 0x38306ef0, file "tests/test_pager.py", line 34>:
+  34           RESUME                   0
+
+  35           LOAD_CONST               0 (b'abc')
+               LOAD_GLOBAL              1 (bytes + NULL)
+               LOAD_CONST               1 (4093)
+               CALL                     1
+               BINARY_OP                0 (+)
+               STORE_FAST               1 (page)
+
+  36           LOAD_GLOBAL              3 (patch + NULL)
+               LOAD_CONST               2 ('os.pwrite')
+               LOAD_GLOBAL              5 (InterruptedError + NULL)
+               CALL                     0
+               LOAD_SMALL_INT           3
+               LOAD_CONST               1 (4093)
+               BUILD_LIST               3
+               LOAD_CONST               3 (('side_effect',))
+               CALL_KW                  2
+               COPY                     1
+               LOAD_SPECIAL             1 (__exit__)
+               SWAP                     2
+               SWAP                     3
+               LOAD_SPECIAL             0 (__enter__)
+               CALL                     0
+       L1:     STORE_FAST               2 (pwrite)
+
+  37           LOAD_GLOBAL              7 (write_page + NULL)
+               LOAD_SMALL_INT           7
+               LOAD_SMALL_INT           1
+               LOAD_FAST_BORROW         1 (page)
+               CALL                     3
+               POP_TOP
+
+  36   L2:     LOAD_CONST               4 (None)
+               LOAD_CONST               4 (None)
+               LOAD_CONST               4 (None)
+               CALL                     3
+               POP_TOP
+
+  38   L3:     LOAD_FAST_BORROW         0 (self)
+               LOAD_ATTR                9 (assertEqual + NULL|self)
+               LOAD_FAST_CHECK          2 (pwrite)
+               LOAD_ATTR               10 (call_args_list)
+               LOAD_GLOBAL             13 (call + NULL)
+               LOAD_SMALL_INT           7
+               LOAD_FAST_BORROW         1 (page)
+               LOAD_CONST               5 (4096)
+               CALL                     3
+               BUILD_LIST               1
+               LOAD_SMALL_INT           2
+               BINARY_OP                5 (*)
+               LOAD_GLOBAL             13 (call + NULL)
+               LOAD_SMALL_INT           7
+               LOAD_FAST_BORROW         1 (page)
+               LOAD_CONST               6 (slice(3, None, None))
+               BINARY_OP               26 ([])
+               LOAD_CONST               7 (4099)
+               CALL                     3
+               BUILD_LIST               1
+               BINARY_OP                0 (+)
+               CALL                     2
+               POP_TOP
+               LOAD_CONST               4 (None)
+               RETURN_VALUE
+
+  36   L4:     PUSH_EXC_INFO
+               WITH_EXCEPT_START
+               TO_BOOL
+               POP_JUMP_IF_TRUE         2 (to L5)
+               NOT_TAKEN
+               RERAISE                  2
+       L5:     POP_TOP
+       L6:     POP_EXCEPT
+               POP_TOP
+               POP_TOP
+               POP_TOP
+               JUMP_BACKWARD_NO_INTERRUPT 91 (to L3)
+
+  --   L7:     COPY                     3
+               POP_EXCEPT
+               RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L4 [2] lasti
+  L4 to L6 -> L7 [4] lasti
+
+Disassembly of <code object test_write_rejects_wrong_size_or_no_progress at 0x38320320, file "tests/test_pager.py", line 40>:
+  40            RESUME                   0
+
+  41            LOAD_GLOBAL              1 (patch + NULL)
+                LOAD_CONST               0 ('os.pwrite')
+                LOAD_SMALL_INT           0
+                LOAD_CONST               1 (('return_value',))
+                CALL_KW                  2
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L1:     STORE_FAST               1 (pwrite)
+
+  42            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                3 (assertRaises + NULL|self)
+                LOAD_GLOBAL              4 (ValueError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L2:     POP_TOP
+
+  43            LOAD_GLOBAL              7 (write_page + NULL)
+                LOAD_SMALL_INT           7
+                LOAD_SMALL_INT           0
+                LOAD_CONST               2 (b'x')
+                CALL                     3
+                POP_TOP
+
+  42    L3:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+
+  44    L4:     LOAD_FAST_BORROW         1 (pwrite)
+                LOAD_ATTR                9 (assert_not_called + NULL|self)
+                CALL                     0
+                POP_TOP
+
+  45            LOAD_FAST_BORROW         0 (self)
+                LOAD_ATTR                3 (assertRaises + NULL|self)
+                LOAD_GLOBAL             10 (OSError)
+                CALL                     1
+                COPY                     1
+                LOAD_SPECIAL             1 (__exit__)
+                SWAP                     2
+                SWAP                     3
+                LOAD_SPECIAL             0 (__enter__)
+                CALL                     0
+        L5:     POP_TOP
+
+  46            LOAD_GLOBAL              7 (write_page + NULL)
+                LOAD_SMALL_INT           7
+                LOAD_SMALL_INT           0
+                LOAD_GLOBAL             13 (bytes + NULL)
+                LOAD_CONST               4 (4096)
+                CALL                     1
+                CALL                     3
+                POP_TOP
+
+  45    L6:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+
+  41    L7:     LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                LOAD_CONST               3 (None)
+                CALL                     3
+                POP_TOP
+                LOAD_CONST               3 (None)
+                RETURN_VALUE
+
+  42    L8:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L9)
+                NOT_TAKEN
+                RERAISE                  2
+        L9:     POP_TOP
+       L10:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 102 (to L4)
+
+  --   L11:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  45   L12:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L13)
+                NOT_TAKEN
+                RERAISE                  2
+       L13:     POP_TOP
+       L14:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                JUMP_BACKWARD_NO_INTERRUPT 45 (to L7)
+
+  --   L15:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+
+  41   L16:     PUSH_EXC_INFO
+                WITH_EXCEPT_START
+                TO_BOOL
+                POP_JUMP_IF_TRUE         2 (to L17)
+                NOT_TAKEN
+                RERAISE                  2
+       L17:     POP_TOP
+       L18:     POP_EXCEPT
+                POP_TOP
+                POP_TOP
+                POP_TOP
+                LOAD_CONST               3 (None)
+                RETURN_VALUE
+
+  --   L19:     COPY                     3
+                POP_EXCEPT
+                RERAISE                  1
+ExceptionTable:
+  L1 to L2 -> L16 [2] lasti
+  L2 to L3 -> L8 [4] lasti
+  L3 to L5 -> L16 [2] lasti
+  L5 to L6 -> L12 [4] lasti
+  L6 to L7 -> L16 [2] lasti
+  L8 to L10 -> L11 [6] lasti
+  L10 to L12 -> L16 [2] lasti
+  L12 to L14 -> L15 [6] lasti
+  L14 to L16 -> L16 [2] lasti
+  L16 to L18 -> L19 [4] lasti
+# 018 · Scan heap records in physical order
+
+Read one page at a time. Compare the entire reopened scan with the input and reject a mismatched page ID when the scan reaches it. 23 tests passed.
+
+Scan a single warm page holding one 64-byte row. The proxy assumes its location and skips page-count, header and slot checks. Streaming needs one frame plus the current record, while this measurement also materializes the one-row result.
+
+```sh
+python3 -m bench.measure 'Scan heap records in physical order' 'import os,tempfile; from pydb_vm.io_layer import heap; from pydb_vm.io_layer.page import empty_page,insert_record; f=tempfile.TemporaryFile(dir="."); fd=f.fileno(); payload=bytes(64); data=empty_page(0); insert_record(data,payload); os.pwrite(fd,data,0)' 'list(heap.scan_records(fd))' '[os.pread(fd,4096,0)[-64:]]' -n 1000 -g 1
+```
+
+```text
+Scan heap records in physical order
+Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz 7.0.0-48-generic CPython 3.14.4
+1 thread; 9 trials; 1 groups × 1000 × 1 ops per trial
+current: 8268.26 ns/op (range 7856.60–13315.07)
+ideal: 709.09 ns/op (range 685.29–1260.38)
+practical estimate (observed Q1): 7943.22 ns/op
+Practical / ideal throughput: 8.9%
+Current / practical throughput: 96.1%
+```
+
+## Interpreter bytecode for the engine and tests
+
+### pydb_vm/io_layer/heap.py
+
+```text
+
+```
+
+### pydb_vm/io_layer/page.py
+
+```text
+
+```
+
+### pydb_vm/io_layer/pager.py
+
+```text
+
+```
+
+### tests/test_heap.py
+
+```text
+
+```
+
+### tests/test_page.py
+
+```text
+
+```
+
+### tests/test_page_file.py
+
+```text
+
+```
+
+### tests/test_pager.py
+
+```text
+
+```
